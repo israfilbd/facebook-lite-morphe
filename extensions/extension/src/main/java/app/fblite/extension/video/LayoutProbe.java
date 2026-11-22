@@ -80,7 +80,7 @@ final class LayoutProbe {
     }
 
     static void schedule(final View video) {
-        if (dumps >= MAX_DUMPS) return;
+        if (dumps >= MAX_DUMPS || !MorpheLog.enabled("layout")) return;
         View pager = FeedItems.pagerOf(video);
         final String kind = (video.getHeight() >= video.getWidth() * 1.5f ? "REEL" : "VIDEO")
                 + (pager != null ? " list " + pager.getWidth() + "x" + pager.getHeight() : " plain")

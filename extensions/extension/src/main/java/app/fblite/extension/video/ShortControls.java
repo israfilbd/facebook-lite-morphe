@@ -196,6 +196,9 @@ final class ShortControls {
     private static String lastLogged = "";
     private static WeakReference<View> cornerPausedFor = new WeakReference<>(null);
     private static WeakReference<View> lastSeekLogFor = new WeakReference<>(null);
+    private static WeakReference<View> lastMismatchFor = new WeakReference<>(null);
+    private static WeakReference<View> lastHiddenBarFor = new WeakReference<>(null);
+    private static long diagAt;
 
     private static MediaController.MediaPlayerControl playerOf(View video) {
         Object player = VideoFeatures.playerOf(video);
@@ -306,6 +309,52 @@ final class ShortControls {
         return null;
     }
 
+    /**
+     * The app's seek bar that is on screen now, or null. The one found at lookup is tried first. The video's views are
+     * searched as well, because the bar may be created after the lookup or be another view than the one found, and a
+     * stale lookup must never leave our own bar drawn under the app's.
+     */
+    private static View appBarShowing(View video, Native app) {
+        if (showing(app.seek)) return app.seek;
+        int[] budget = {250};
+        return findShowingBar(video, video.getWidth() * 0.5f, 0, budget);
+    }
+
+    private static View findShowingBar(View view, float minWidth, int depth, int[] budget) {
+        if (budget[0]-- <= 0 || depth > 10 || view.getVisibility() == View.GONE) return null;
+        if (view instanceof SeekBar && view.getWidth() >= minWidth && showing(view)) return view;
+        if (!(view instanceof ViewGroup)) return null;
+        ViewGroup group = (ViewGroup) view;
+        for (int i = 0; i < group.getChildCount(); i++) {
+            View found = findShowingBar(group.getChildAt(i), minWidth, depth + 1, budget);
+            if (found != null) return found;
+        }
+        return null;
+    }
+
+    private static View findShownBar(View view, float minWidth, int depth, int[] budget) {
+        if (budget[0]-- <= 0 || depth > 10 || view.getVisibility() == View.GONE) return null;
+        if (view instanceof SeekBar && view.getWidth() >= minWidth && view.isShown()) return view;
+        if (!(view instanceof ViewGroup)) return null;
+        ViewGroup group = (ViewGroup) view;
+        for (int i = 0; i < group.getChildCount(); i++) {
+            View found = findShownBar(group.getChildAt(i), minWidth, depth + 1, budget);
+            if (found != null) return found;
+        }
+        return null;
+    }
+
+    private static float alphaOf(View view) {
+        float alpha = 1f;
+        View v = view;
+        while (v != null) {
+            alpha *= v.getAlpha();
+            ViewParent parent = v.getParent();
+            v = parent instanceof View ? (View) parent : null;
+        }
+        return alpha;
+    }
+
     /** Finds the app's controls that belong to this video (looked up again when they are gone). */
     private static Native nativeOf(Activity activity, View video) {
         long now = SystemClock.uptimeMillis();
@@ -394,7 +443,18 @@ final class ShortControls {
 
         boolean appPlay = showing(app.play);
         boolean appSkip = showing(app.back) || showing(app.forward);
-        boolean appSeek = showing(app.seek);
+        View appBar = appBarShowing(video, app);
+        boolean appSeek = appBar != null;
+        if (appBar != null && appBar != app.seek) {
+            if (lastMismatchFor.get() != video && MorpheLog.enabled("controls")) {
+                lastMismatchFor = new WeakReference<>(video);
+                MorpheLog.log("controls", "App seek bar is not the one found at lookup: cached="
+                        + (app.seek == null ? "null" : idName(app.seek) + " showing=" + showing(app.seek)
+                        + " attached=" + app.seek.isAttachedToWindow()) + ", showing now " + Overlay.describe(appBar)
+                        + " id=" + idName(appBar));
+            }
+            if (appBar instanceof SeekBar) app.seek = (SeekBar) appBar;
+        }
 
         long now = SystemClock.uptimeMillis();
         if (playing) pausedSince = 0;
@@ -416,17 +476,29 @@ final class ShortControls {
         bar.setTranslationY(barTop);
         if (!bar.dragging) bar.set(position, duration);
         bar.invalidate();
-        if (appSeek && MorpheLog.enabled() && lastSeekLogFor.get() != video) {
+        if (appSeek && MorpheLog.enabled("controls") && lastSeekLogFor.get() != video) {
             lastSeekLogFor = new WeakReference<>(video);
-            app.seek.getLocationInWindow(LOCATION);
+            appBar.getLocationInWindow(LOCATION);
             MorpheLog.log("controls", "Own bar hidden: the app's seek bar is showing at " + LOCATION[0] + "," + LOCATION[1]
-                    + " " + app.seek.getWidth() + "x" + app.seek.getHeight() + " alpha " + app.seek.getAlpha()
+                    + " " + appBar.getWidth() + "x" + appBar.getHeight() + " alpha " + appBar.getAlpha()
                     + ", video " + (duration / 1000) + " s");
         }
         int barVisibility = (!appSeek || bar.dragging) ? View.VISIBLE : View.GONE;
         if (bar.getVisibility() != barVisibility) {
             bar.setVisibility(barVisibility);
             if (barVisibility == View.VISIBLE) bar.bringToFront();
+        }
+
+        if (!appSeek && now - diagAt >= 500 && lastHiddenBarFor.get() != video && MorpheLog.enabled("controls")) {
+            diagAt = now;
+            View shownBar = findShownBar(video, vw * 0.5f, 0, new int[]{250});
+            if (shownBar != null) {
+                lastHiddenBarFor = new WeakReference<>(video);
+                shownBar.getLocationInWindow(LOCATION);
+                MorpheLog.log("controls", "Own bar is visible while a seek bar is shown but not counted: "
+                        + Overlay.describe(shownBar) + " id=" + idName(shownBar) + " at " + LOCATION[0] + "," + LOCATION[1]
+                        + " alpha chain " + alphaOf(shownBar) + " visibleRect " + shownBar.getGlobalVisibleRect(new Rect()));
+            }
         }
 
         // Same size and spacing as the app's own buttons: 40 dp and 59 dp, 65.5 dp from the middle.
