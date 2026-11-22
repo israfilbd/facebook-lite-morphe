@@ -23,6 +23,10 @@ import android.widget.FrameLayout;
 import android.widget.Toast;
 
 import java.lang.ref.WeakReference;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Comparator;
+import java.util.List;
 import java.util.Locale;
 
 import app.fblite.extension.settings.MorpheLog;
@@ -45,6 +49,16 @@ final class DownloadButton {
     private static final float REEL_BUTTON_SIZE = 50f;
     /** A video this much taller than wide is a Reel (feed videos are at most 4:5). */
     private static final float REEL_ASPECT = 1.5f;
+    private static final float REEL_BUTTON_DP = 37.5f;
+    private static final float LIKE_GAP_DP = 19f;
+    private static final float FALLBACK_LIKE_ABOVE_VIDEO_BOTTOM_DP = 256f;
+    private static final float FALLBACK_CENTER_FROM_EDGE_DP = 26.3f;
+    private static final long LIKE_RETRY_MS = 400;
+    private static final int LIKE_SCAN_NODES = 1500;
+    private static final int[] LIKE_LOC = new int[2];
+    private static WeakReference<View> likeVideo = new WeakReference<>(null);
+    private static WeakReference<View> likeView = new WeakReference<>(null);
+    private static long likeSearchedAt;
 
     private static Icon button;
     private static boolean hiding;
@@ -114,7 +128,21 @@ final class DownloadButton {
         int size;
         int left;
         int top;
-        if (photoUrl != null || isReel(video)) {
+        if (photoUrl == null && isReel(video)) {
+            float density = context.getResources().getDisplayMetrics().density;
+            size = Math.max(dp(context, 30), Math.round(REEL_BUTTON_DP * density));
+            int gap = Math.round(LIKE_GAP_DP * density);
+            View like = likeOf(video);
+            if (like != null) {
+                like.getLocationInWindow(LIKE_LOC);
+                left = LIKE_LOC[0] + like.getWidth() / 2 - size / 2;
+                top = LIKE_LOC[1] - gap - size;
+            } else {
+                int fromEdge = Math.round(FALLBACK_CENTER_FROM_EDGE_DP * density);
+                left = rtl(context) ? LOCATION[0] + fromEdge - size / 2 : LOCATION[0] + width - fromEdge - size / 2;
+                top = LOCATION[1] + height - Math.round(FALLBACK_LIKE_ABOVE_VIDEO_BOTTOM_DP * density) - gap - size;
+            }
+        } else if (photoUrl != null) {
             float unit = width / REFERENCE_WIDTH;
             size = Math.max(dp(context, 30), Math.round(REEL_BUTTON_SIZE * unit));
             int fromEdge = Math.round(COLUMN_CENTER_FROM_RIGHT * unit);
@@ -138,6 +166,120 @@ final class DownloadButton {
         button.setTranslationY(top);
         centerX = left + size / 2f;
         centerY = top + size / 2f;
+    }
+
+    private static final class Cand {
+        final View view;
+        final int l;
+        final int t;
+        final int w;
+        final int h;
+
+        Cand(View view, int l, int t, int w, int h) {
+            this.view = view;
+            this.l = l;
+            this.t = t;
+            this.w = w;
+            this.h = h;
+        }
+    }
+
+    private static View likeOf(View video) {
+        View cached = likeView.get();
+        boolean sameVideo = likeVideo.get() == video;
+        if (sameVideo) {
+            if (cached != null && cached.isAttachedToWindow() && cached.isShown() && cached.getWidth() > 0) return cached;
+            if (SystemClock.uptimeMillis() - likeSearchedAt < LIKE_RETRY_MS) return null;
+        }
+        likeSearchedAt = SystemClock.uptimeMillis();
+        likeVideo = new WeakReference<>(video);
+        View found = null;
+        try {
+            found = findLike(video);
+        } catch (Throwable t) {
+            VideoFeatures.log("Like column search failed", t);
+        }
+        likeView = new WeakReference<>(found);
+        if (MorpheLog.enabled()) {
+            if (found != null) {
+                int[] at = new int[2];
+                found.getLocationInWindow(at);
+                MorpheLog.log("video", "Like column found: " + found.getClass().getName() + " " + found.getWidth() + "x"
+                        + found.getHeight() + "@" + at[0] + "," + at[1]);
+            } else if (!sameVideo) {
+                MorpheLog.log("video", "Like column not found, using the dp fallback");
+            }
+        }
+        return found;
+    }
+
+    private static View findLike(View video) {
+        View pager = FeedItems.pagerOf(video);
+        View scope = pager != null ? FeedItems.childOf(pager, video) : null;
+        if (scope == null) scope = video.getRootView();
+        Context context = video.getContext();
+        float density = context.getResources().getDisplayMetrics().density;
+        int[] at = new int[2];
+        video.getLocationInWindow(at);
+        int vLeft = at[0];
+        int vTop = at[1];
+        int vWidth = video.getWidth();
+        int vBottom = vTop + video.getHeight();
+        List<Cand> cands = new ArrayList<>();
+        int[] budget = {LIKE_SCAN_NODES};
+        collectColumn(scope, vLeft, vTop, vWidth, vBottom, rtl(context), density, cands, budget);
+        Collections.sort(cands, new Comparator<Cand>() {
+            @Override
+            public int compare(Cand a, Cand b) {
+                return a.t != b.t ? Integer.compare(a.t, b.t) : Integer.compare(a.l, b.l);
+            }
+        });
+        int tol = Math.max(3, Math.round(2 * density));
+        int gap = Math.round(24 * density);
+        boolean[] used = new boolean[cands.size()];
+        List<Cand> best = null;
+        for (int i = 0; i < cands.size(); i++) {
+            if (used[i]) continue;
+            used[i] = true;
+            List<Cand> chain = new ArrayList<>();
+            Cand cur = cands.get(i);
+            chain.add(cur);
+            for (int j = i + 1; j < cands.size(); j++) {
+                if (used[j]) continue;
+                Cand next = cands.get(j);
+                if (Math.abs(next.l - cur.l) > tol || Math.abs(next.w - cur.w) > tol) continue;
+                int curBottom = cur.t + cur.h;
+                if (next.t < curBottom - tol || next.t - curBottom > gap) continue;
+                used[j] = true;
+                chain.add(next);
+                cur = next;
+            }
+            if (chain.size() >= 3 && (best == null || chain.size() > best.size())) best = chain;
+        }
+        return best == null ? null : best.get(0).view;
+    }
+
+    private static void collectColumn(View v, int vLeft, int vTop, int vWidth, int vBottom, boolean rtl, float density,
+                                      List<Cand> out, int[] budget) {
+        if (budget[0]-- <= 0 || v.getVisibility() != View.VISIBLE) return;
+        if (v.getClass().getName().startsWith("app.fblite.extension.")) return;
+        if (v.isClickable()) {
+            int[] at = new int[2];
+            v.getLocationInWindow(at);
+            int w = v.getWidth();
+            int h = v.getHeight();
+            float cx = at[0] + w / 2f;
+            boolean right = rtl ? cx <= vLeft + vWidth * 0.25f : cx >= vLeft + vWidth * 0.75f;
+            if (right && w >= 24 * density && w <= vWidth * 0.25f && h >= 28 * density && h <= 110 * density
+                    && at[1] >= vTop && at[1] < vBottom) {
+                out.add(new Cand(v, at[0], at[1], w, h));
+            }
+        }
+        if (!(v instanceof ViewGroup)) return;
+        ViewGroup group = (ViewGroup) v;
+        for (int i = 0; i < group.getChildCount(); i++) {
+            collectColumn(group.getChildAt(i), vLeft, vTop, vWidth, vBottom, rtl, density, out, budget);
+        }
     }
 
     /**
