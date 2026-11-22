@@ -39,6 +39,7 @@ final class VideoProbe {
             String key = id != null ? id : "view" + System.identityHashCode(video);
             if (SEEN.size() > MAX_SEEN) SEEN.clear();
             if (!SEEN.add(key)) return;
+            LayoutProbe.schedule(video);
             // Reels are understood by now; videos of any other shape (feed, Marketplace) get the full dump.
             boolean reel = video.getHeight() >= video.getWidth() * 1.5f;
             boolean full = reel ? reelDumps++ < REEL_DUMPS : otherDumps++ < OTHER_DUMPS;
