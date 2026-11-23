@@ -1,3 +1,9 @@
+## [1.6.11](https://github.com/BlazeFTL/FaceBook-Lite-Morphe/compare/v1.6.10...v1.6.11) (2026-11-23)
+
+### 🐛 Bug Fixes
+
+* up ([17a7baf](https://github.com/BlazeFTL/FaceBook-Lite-Morphe/commit/17a7baf31d5677304be6dc38c1836ba47c711a9f))
+
 ## [1.6.10](https://github.com/BlazeFTL/FaceBook-Lite-Morphe/compare/v1.6.9...v1.6.10) (2026-11-23)
 
 ### 🐛 Bug Fixes
