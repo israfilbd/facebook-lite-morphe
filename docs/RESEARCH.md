@@ -416,3 +416,14 @@ Device: OnePlus PJZ110, 1440x3168, density 3.5, Facebook Lite 536.0.0.11.107. Lo
 - The right zone is now 60 to 100 % of the width. Touches inside it from 82 % of the width and 58 % of the height down are ignored by it (passed on at once, no pair is
   started): the download icon (about 66 to 70 % of the video height), Like, Comment, Share and the mute / 3 dot buttons stay as they were.
 - The log of this run has no `Play state put back` line, so the cancel of section 18.1 kept the first tap from pausing the video.
+
+## 19. Download button jumps down when a reel is Liked (screenshots 2026-11-24 01:29, 1080x2400)
+- Not liked: button center at y 1605, Like icon at 1750. Liked: Like icon still at 1748 (a blue circle), button at 1650 (45 px lower), Comment and Share unchanged.
+- The button was placed from the Like group: its top, minus the Like to Comment step (148 px), plus the center of its tallest visible child (`iconCenter`).
+  Pressing Like swaps what is inside that group (the reaction icon, an animation view), so the tallest child, and with it the center, changes. Why exactly it is 45 px was not
+  visible in the logs (they were taken before the screenshots).
+- Change: the anchor is now the second group of the column (Comment), which does not change when Like is pressed. The button center is
+  Comment top - 2 x step (Comment to Share, 148 px) + the center of the Comment icon. Same spot as before to within a few px.
+- New log line (tag `video`) when the button moves more than 6 dp while the video itself does not: `Download button moved N px: anchor top ... pitch ... icon center ... anchor ...`.
+  If the button still jumps after Like, send the log of that run.
+- Not verified on a device.
