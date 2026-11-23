@@ -507,6 +507,27 @@ final class ShortControls {
         return NATIVE;
     }
 
+    /** A round "back 10" or "forward 10" button that only draws (the double tap feedback uses it). */
+    static View newSkipGlyph(Context context, boolean forward) {
+        Glyph glyph = new Glyph(context, forward ? Glyph.FORWARD : Glyph.BACK);
+        glyph.setOnClickListener(null);
+        glyph.setClickable(false);
+        glyph.setFocusable(false);
+        return glyph;
+    }
+
+    /** True while the app's own back / forward 10 icons, or our row's, are on screen over this video. */
+    static boolean skipButtonsShowing(Activity activity, View video) {
+        try {
+            if (shown && target.get() == video && back != null && back.getVisibility() == View.VISIBLE) return true;
+            Native app = nativeOf(activity, video);
+            return showing(app.back) || showing(app.forward);
+        } catch (Throwable t) {
+            VideoFeatures.log("Skip buttons check failed", t);
+            return false;
+        }
+    }
+
     /** Shown on screen and not faded out. */
     static boolean showing(View view) {
         if (view == null || !view.isShown() || view.getWidth() <= 0 || view.getHeight() <= 0) return false;

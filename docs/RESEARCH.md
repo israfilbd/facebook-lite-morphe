@@ -383,3 +383,36 @@ Device: OnePlus PJZ110, 1440x3168, density 3.5, Facebook Lite 536.0.0.11.107. Lo
 - Log lines (tag `profile`): `Back from the profile landed on the Reels page [...], pressing Back again (try n of 3)`, then `Left the Reels page N ms after Back`
   or `Still on the Reels page N ms after Back`.
 - Not verified on a device: built from the log and the smali, no APK was run. If the page stays after Back, send the log (Stories and profiles on).
+
+## 18. Double tap: pause after the double tap, ugly feedback, doubled icons (screenshots 2026-11-23 16:14 and 16:19)
+
+### 18.1 Why the video paused
+- `FbVideoView` (`X.1L2`) installs `A06` (`X.3eF`, an `OnTouchListener`) on itself in `setupGestureDetector`. It feeds a `GestureDetector` with the listener `X.2mu` (type 1).
+- `X.2mu.onSingleTapUp` does nothing for that type. `onSingleTapConfirmed` calls `A00(event, true)`, which toggles play / pause (`A5V`, `A0A`, the "tap" log).
+- A `GestureDetector` confirms a single tap about 300 ms after the DOWN, unless a second tap follows. Our zone took the second tap (the app never saw it), so
+  the app confirmed the first tap alone and paused the video. The old fix (restore the play state at 200 ms and 700 ms) raced that confirmation.
+- Fix: with the second tap of a pair a `MotionEvent.ACTION_CANCEL` goes to the video's own touch handler (`video.dispatchTouchEvent`). `X.3eF.onTouch` passes it to the
+  `GestureDetector`, whose `cancel()` removes the pending TAP message. The pair window is 280 ms (was 300) so the second tap always comes before the confirmation.
+  The play state is still checked at 120, 300, 520, 800 and 1100 ms and put back if it differs from the state at the first tap.
+
+### 18.2 The app's own double tap (`X.2mu.onDoubleTap`, type 1)
+- Direction from the touch x: right of the middle + 65 px forward, left of the middle - 65 px back, the 130 px in the middle does nothing.
+- It seeks by `FbVideoView.A0z` (the skip step) through `A0p`, then shows ONE of the two icons of `GenericVideoViewViewBinder` (`A07` / `A08`, the same views as
+  `skip_forward_icon` / `skip_backward_icon`), hides the other icon and the play icon, and hides it again after 500 ms.
+- It is only on for some players (`A0L(X.1L2)` or `extraConfig.A1M`). Screenshot 2 (1080x1312 video in the Reels tab, not a reel shape and not full screen) is such a
+  case: our zones are off there and the app's own icon shows at 65.5 dp right of the middle of the video view.
+
+### 18.3 Feedback now
+- The big 42 dp translucent disc with "+10 s" is gone. A double tap shows the same round icon as our row's back / forward buttons (`ShortControls.newSkipGlyph`,
+  40 dp, 65.5 dp from the middle of the video), only the one side that was tapped, 350 ms plus a 150 ms fade.
+- It is not drawn while the app's own `skip_backward_icon` / `skip_forward_icon` are showing or while our row's skip buttons are visible (`ShortControls.skipButtonsShowing`).
+  The seek itself still happens.
+- Log lines (tag `doubletap`): `Zones on for ...`, `Play state put back to playing|paused` (only when the second line of defence had to act).
+- Not verified on a device.
+
+### 18.4 Right zone too narrow (log and screenshot 2026-11-24 01:21)
+- Video 1080x1920 at y 296. The right zone was 60 to 82 % of the width, so a double tap on the far right (a tree in the picture, 85 to 100 %) was not ours and the
+  app got both taps. The left zone (0 to 40 %) and the strip near her neck (60 to 82 %) worked.
+- The right zone is now 60 to 100 % of the width. Touches inside it from 82 % of the width and 58 % of the height down are ignored by it (passed on at once, no pair is
+  started): the download icon (about 66 to 70 % of the video height), Like, Comment, Share and the mute / 3 dot buttons stay as they were.
+- The log of this run has no `Play state put back` line, so the cancel of section 18.1 kept the first tap from pausing the video.
