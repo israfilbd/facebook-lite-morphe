@@ -15,6 +15,7 @@ import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.ViewParent;
+import android.view.ViewTreeObserver;
 import android.view.WindowInsets;
 import android.widget.FrameLayout;
 import android.widget.MediaController;
@@ -126,6 +127,7 @@ final class ShortControls {
     static void hide() {
         VideoFeatures.MAIN.removeCallbacks(TICK);
         ticking = false;
+        releaseReelBar();
         if (bar != null) {
             bar.setVisibility(View.GONE);
             back.setVisibility(View.GONE);
@@ -154,6 +156,8 @@ final class ShortControls {
     static void forget(Activity activity) {
         if (owner.get() != activity) return;
         hideNow();
+        ViewTreeObserver observer = activity.getWindow().getDecorView().getViewTreeObserver();
+        if (observer.isAlive()) observer.removeOnPreDrawListener(KEEP_HELD);
         owner = new WeakReference<>(null);
         target = new WeakReference<>(null);
         bar = null;
@@ -307,6 +311,112 @@ final class ShortControls {
             if (found != null) return found;
         }
         return null;
+    }
+
+    // ---------------------------------------------------------------- the app's own reel bar
+
+    /**
+     * Reels carry their own thin progress bar: a SeekBar that is a sibling of the video view inside the reel's item
+     * (not a child of the video, so the lookups above never see it), laid over the video's bottom edge. When it draws
+     * its track and thumb while our bar is shown, the reel has two seek bars. While our bar is visible this bar is
+     * held at alpha 0, and its alpha is given back as soon as ours is hidden. Touches still reach it.
+     */
+    private static WeakReference<View> reelBar = new WeakReference<>(null);
+    private static float reelBarAlpha = 1f;
+    private static boolean reelBarHeld;
+    private static long reelBarSearchedAt;
+    private static WeakReference<View> reelBarLoggedFor = new WeakReference<>(null);
+    private static final long REEL_BAR_SEARCH_MS = 300;
+
+    /** Runs before every frame: the app may fade its bar in again, and the frame must not show it. */
+    private static final ViewTreeObserver.OnPreDrawListener KEEP_HELD = new ViewTreeObserver.OnPreDrawListener() {
+        @Override
+        public boolean onPreDraw() {
+            if (reelBarHeld) {
+                View v = reelBar.get();
+                if (v != null && v.getAlpha() != 0f) v.setAlpha(0f);
+            }
+            return true;
+        }
+    };
+
+    private static boolean isInside(View view, View ancestor) {
+        ViewParent p = view.getParent();
+        while (p != null) {
+            if (p == ancestor) return true;
+            p = p.getParent();
+        }
+        return false;
+    }
+
+    /** A visible SeekBar outside the video, at least half as wide, that lies over the video's bottom edge. */
+    private static boolean fitsReelBar(View video, View v) {
+        if (!(v instanceof SeekBar) || !v.isAttachedToWindow() || v.getVisibility() != View.VISIBLE) return false;
+        if (v == video || isInside(v, video) || v.getWidth() < video.getWidth() * 0.5f || v.getHeight() <= 0) return false;
+        int[] at = new int[2];
+        v.getLocationInWindow(at);
+        int[] vat = new int[2];
+        video.getLocationInWindow(vat);
+        float center = at[1] + v.getHeight() / 2f;
+        float edge = vat[1] + video.getHeight();
+        float reach = 48 * v.getResources().getDisplayMetrics().density;
+        return Math.abs(center - edge) <= reach;
+    }
+
+    private static View findReelBar(View view, View video, int[] budget) {
+        if (budget[0]-- <= 0 || view == video || view.getVisibility() == View.GONE) return null;
+        if (fitsReelBar(video, view)) return view;
+        if (!(view instanceof ViewGroup)) return null;
+        ViewGroup group = (ViewGroup) view;
+        for (int i = 0; i < group.getChildCount(); i++) {
+            View found = findReelBar(group.getChildAt(i), video, budget);
+            if (found != null) return found;
+        }
+        return null;
+    }
+
+    private static View reelBarOf(View video) {
+        View cached = reelBar.get();
+        if (cached != null && fitsReelBar(video, cached)) return cached;
+        long now = SystemClock.uptimeMillis();
+        if (now - reelBarSearchedAt < REEL_BAR_SEARCH_MS) return null;
+        reelBarSearchedAt = now;
+        View scope = null;
+        View pager = FeedItems.pagerOf(video);
+        if (pager != null) scope = FeedItems.childOf(pager, video);
+        if (scope == null) {
+            ViewParent parent = video.getParent();
+            scope = parent instanceof View ? (View) parent : null;
+        }
+        return scope == null ? null : findReelBar(scope, video, new int[] {400});
+    }
+
+    /** Holds the app's reel bar hidden (hold) or gives it back. */
+    private static void holdReelBar(View video, boolean hold) {
+        View found = hold ? reelBarOf(video) : null;
+        View current = reelBar.get();
+        if (reelBarHeld && current != null && current != found) releaseReelBar();
+        if (found == null) return;
+        if (!reelBarHeld) {
+            reelBar = new WeakReference<>(found);
+            reelBarAlpha = found.getAlpha();
+            reelBarHeld = true;
+            if (MorpheLog.enabled("controls") && reelBarLoggedFor.get() != video) {
+                reelBarLoggedFor = new WeakReference<>(video);
+                int[] at = new int[2];
+                found.getLocationInWindow(at);
+                MorpheLog.log("controls", "App reel bar held hidden under our bar: " + Overlay.describe(found) + " id=" + idName(found)
+                        + " at " + at[0] + "," + at[1] + " alpha was " + reelBarAlpha);
+            }
+        }
+        if (found.getAlpha() != 0f) found.setAlpha(0f);
+    }
+
+    private static void releaseReelBar() {
+        if (!reelBarHeld) return;
+        reelBarHeld = false;
+        View v = reelBar.get();
+        if (v != null) v.setAlpha(reelBarAlpha);
     }
 
     /**
@@ -488,6 +598,7 @@ final class ShortControls {
             bar.setVisibility(barVisibility);
             if (barVisibility == View.VISIBLE) bar.bringToFront();
         }
+        holdReelBar(video, barVisibility == View.VISIBLE);
 
         if (!appSeek && now - diagAt >= 500 && lastHiddenBarFor.get() != video && MorpheLog.enabled("controls")) {
             diagAt = now;
@@ -655,6 +766,11 @@ final class ShortControls {
         }
         owner = new WeakReference<>(activity);
         shown = false;
+        ViewTreeObserver observer = decor.getViewTreeObserver();
+        if (observer.isAlive()) {
+            observer.removeOnPreDrawListener(KEEP_HELD);
+            observer.addOnPreDrawListener(KEEP_HELD);
+        }
     }
 
     private static int dp(Context context, int value) {

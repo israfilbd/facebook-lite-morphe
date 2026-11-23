@@ -307,3 +307,42 @@ file first, then ask for a fresh debug log ([DEBUG_LOG.md](DEBUG_LOG.md)).
   a bar that is visible but fails the `showing` test (alpha, or clipped).
 - To verify: play many short reels and tap them; our bar must hide whenever the app's thin bar with the thumb shows. If a second bar still
   appears, send the log with Player buttons and Views and layout on: the two lines above say which cause it is.
+
+## 16. Button at the top center, and the app's reel bar (issue #37, second report, 2026-11-23)
+
+Device: OnePlus PJZ110, 1440x3168, density 3.5, Facebook Lite 536.0.0.11.107. Log: `fblite-morphe-log-20261123-010513.txt`.
+
+### 16.1 Download button at the top center of the Reels screen
+- Report: the reporter's screenshot shows the button in the top bar, horizontally centered, not above Like. The earlier "placement corrected"
+  (section 14) was true for the reels he tried then; this one is a stale lookup.
+- Log proof: `layout SUMMARY` at 01:04:43.5 lists `DownloadButton$Icon 131x131@665,137` (center 730,202) while the real column chain is
+  `X.0jp 189x224` at x 1251, tops 1982 / 2234 / 2486 / 2738 (Like, Comment, Share, 3 dot). The same dump holds two clickable `X.0jp<X.0jo<ViewGroup`
+  of 17x18 and 18x18 at y 335 and x 703 / 721: the 18x18 view at (721, 335) is exactly where the old formula puts the button
+  (center x 730 = 721 + 18 / 2, top 137 = 335 - 19 dp - 131). A later dump (01:04:57.7) of another reel has the button at 1280,1784, correct.
+- Cause: `likeOf` cached the Like view per video and trusted it while it was attached, shown and had a width. The app builds a reel from a pool of
+  views and, when the next reel is bound, gives a pooled group another job. The group that was Like became a small button at the top of the
+  video. It is still the same Java object, so the cache never noticed.
+- Fix (`DownloadButton.likeOf`): the cached view must keep the size it had at lookup and must still pass the column test (`qualifies`:
+  clickable, 24 dp or wider, 28 to 110 dp tall, in the right quarter, top inside the video). The column is looked up again every 600 ms
+  even when the cached view passes (a pooled group can become Comment, which passes the test). A failed rescan keeps a view that still passes.
+  Log: `Like column changed: <old> -> <new>` (tag `video`, Views and layout is not needed).
+- The button now takes the slot above Like exactly: center x = the column's center, center y = Like's top - the column's pitch (top of Like
+  to top of Comment, 252 px here) + the icon's center inside its group (29 + 55 px here). That gives 1814 here, the same step as Like to Comment.
+  Without a column: 256 dp above the video's bottom, minus one pitch of 72 dp (fallback, dp only).
+
+### 16.2 Two seek bars
+- Screenshot: a thin bar with a thumb at the video's bottom edge (full video width) and our thicker bar below the video (inset). Same progress.
+- The thin one is the app's own reel bar: `X.1py<SeekBar id=#a|#c 1440x87@0,2871`, a **sibling** of the video view `X.1L2<FbVideoView`
+  inside the reel's item, visible in the tree of every reel (34 s and 262 s alike). The video's own `inline_seek_bar`,
+  `inline_seek_bar_layout`, `inline_progress_bar` (inside the view, 1412x63 / 1440x56) are invisible while a reel plays.
+- Cause: `ShortControls` looked for the app's seek bar only in the video view's subtree (`nativeOf`, `appBarShowing`, `findShownBar`),
+  so the bar outside it was never seen and neither of the two diagnostic lines of section 15 fired. The log shows
+  `Native controls: back=true play=true forward=true seek=true` (the `seek` is `inline_seek_bar`) and `Shown for X.1L2`, with no `App seek bar is not the one found`.
+  Section 15's suspicion (lookup too early) was not the cause here.
+- Fix (`ShortControls.holdReelBar`): while our bar is visible, the app's reel bar is held at alpha 0 (found by type, not by name: a visible `SeekBar`
+  outside the video, at least half the video's width, whose center is within 48 dp of the video's bottom edge, looked up in the reel's item).
+  A pre draw listener on the decor view keeps it at 0 if the app fades it in again, and its alpha is given back when our bar hides
+  (comment sheet, paused off screen, next reel, 60 s or longer). Touches still reach it. Log (tag `controls`): `App reel bar held hidden under our bar: ...`, once per video.
+- If a thin bar with a thumb still shows: send the log with Player buttons on; check that line is present for that video. If it is missing,
+  the app's bar is not a `SeekBar` of that size: read its class in the `layout` `TREE` (Views and layout on).
+- Not verified on a device: built from the log, no APK was run.
