@@ -409,3 +409,10 @@ Device: OnePlus PJZ110, 1440x3168, density 3.5, Facebook Lite 536.0.0.11.107. Lo
   The seek itself still happens.
 - Log lines (tag `doubletap`): `Zones on for ...`, `Play state put back to playing|paused` (only when the second line of defence had to act).
 - Not verified on a device.
+
+### 18.4 Right zone too narrow (log and screenshot 2026-11-24 01:21)
+- Video 1080x1920 at y 296. The right zone was 60 to 82 % of the width, so a double tap on the far right (a tree in the picture, 85 to 100 %) was not ours and the
+  app got both taps. The left zone (0 to 40 %) and the strip near her neck (60 to 82 %) worked.
+- The right zone is now 60 to 100 % of the width. Touches inside it from 82 % of the width and 58 % of the height down are ignored by it (passed on at once, no pair is
+  started): the download icon (about 66 to 70 % of the video height), Like, Comment, Share and the mute / 3 dot buttons stay as they were.
+- The log of this run has no `Play state put back` line, so the cancel of section 18.1 kept the first tap from pausing the video.

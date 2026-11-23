@@ -25,7 +25,7 @@ import app.fblite.extension.settings.MorpheSettings;
  * and put back for a second as a second line. Further taps within 0.4 s keep seeking, one step each. The feedback is
  * the app's own look: one small dark round "back 10" or "forward 10" icon at the same place as the app's own
  * buttons (65.5 dp from the middle), for half a second, and none while the app's own icons or ours are on screen.
- * The middle of the video, the Like column and the caption row are left alone. The views are hidden while a comment
+ * The middle of the video, the Like column (lower right) and the caption row are left alone. The views are hidden while a comment
  * sheet or another layer is open over the video.
  */
 final class DoubleTapSeek {
@@ -164,12 +164,14 @@ final class DoubleTapSeek {
         int vh = video.getHeight();
         if (coveredNow(activity, video, vx + vw / 2f, vy + vh / 2f)) return false;
 
-        // Left 40 % of the width, right 60 to 82 % (the Like column is further right); from 12 to 75 % of the height
-        // (the caption and Follow row are below).
+        // Left 40 % of the width, right 60 to 100 %; from 12 to 75 % of the height (the caption and Follow row are
+        // below). The right zone does not take touches in the Like column: from 82 % of the width and from 58 % of
+        // the height down (the download, Like and Comment buttons start at about 64 %).
         int top = vy + Math.round(vh * 0.12f);
         int height = Math.round(vh * 0.63f);
         place(left, vx, top, Math.round(vw * 0.4f), height);
-        place(right, vx + Math.round(vw * 0.6f), top, Math.round(vw * 0.22f), height);
+        place(right, vx + Math.round(vw * 0.6f), top, vw - Math.round(vw * 0.6f), height);
+        right.exclude(Math.round(vw * 0.22f), Math.round(vh * 0.46f));
         if (left.getVisibility() != View.VISIBLE) {
             left.setVisibility(View.VISIBLE);
             right.setVisibility(View.VISIBLE);
@@ -368,6 +370,8 @@ final class DoubleTapSeek {
         private float lastY;
         private long chainUntil;
         private boolean swallowing;
+        private int excludeX = Integer.MAX_VALUE;
+        private int excludeY = Integer.MAX_VALUE;
 
         Zone(Context context, boolean forward) {
             super(context);
@@ -375,10 +379,20 @@ final class DoubleTapSeek {
             density = context.getResources().getDisplayMetrics().density;
         }
 
+        /** Touches from this x and y (in this view) down and right are not ours: the Like column's buttons. */
+        void exclude(int fromX, int fromY) {
+            excludeX = fromX;
+            excludeY = fromY;
+        }
+
         @Override
         public boolean onTouchEvent(MotionEvent event) {
             int action = event.getActionMasked();
             if (action == MotionEvent.ACTION_DOWN) {
+                if (event.getX() >= excludeX && event.getY() >= excludeY) {
+                    swallowing = false;
+                    return false;
+                }
                 long now = event.getEventTime();
                 float near = 60f * density;
                 boolean pair = lastDownAt != 0 && now - lastDownAt <= DOUBLE_MS
