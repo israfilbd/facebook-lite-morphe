@@ -346,3 +346,40 @@ Device: OnePlus PJZ110, 1440x3168, density 3.5, Facebook Lite 536.0.0.11.107. Lo
 - If a thin bar with a thumb still shows: send the log with Player buttons on; check that line is present for that video. If it is missing,
   the app's bar is not a `SeekBar` of that size: read its class in the `layout` `TREE` (Views and layout on).
 - Not verified on a device: built from the log, no APK was run.
+
+## 17. Reel without a seek bar, slow profile redirect, Back landing on the empty Reels page (log 2026-11-23 15:55, build 536.0.0.11.107)
+
+### 17.1 No seek bar on a 91 s reel
+- Log: `controls Not shown: video is 91 s, the app has its own controls` for the SWAGmodovars reel. The screenshot shows no bar at all.
+- Cause: `ShortControls` skipped every video of 60 s or more on the assumption that the app draws its own bar. The app does not for every reel
+  (the thin sibling bar of section 16.2 exists in the tree but is not drawn while the reel plays).
+- Fix: a reel (video at least 1.5 times as tall as wide) of any length gets our bar. A long video that is not a reel is still left to the app.
+  A long reel waits 700 ms (`LONG_GRACE_MS`) before our bar is drawn, so an app bar that shows up late does not flash next to ours.
+  The existing rule still applies: while the app's own bar is showing (`appBarShowing`), ours stays hidden.
+
+### 17.2 Redirect timeline (same log)
+| Time | Step |
+| --- | --- |
+| 15:56:29.8 | tap on the creator in the reel (reel covered, `ScreenTransitionLoadingViewV2`) |
+| 15:56:30.67 | Reels page text "No reels yet" seen, 3 dot button tapped (about 0.85 s after the tap) |
+| 15:56:31.14 | sheet found by its shape after 450 ms, row tapped |
+| 15:56:32.25 | profile list shows the tab row (network, about 1.1 s after the row tap) |
+| 15:56:32.61 | Reels tab tapped after 3 stable polls of 100 ms, 32.72 list below the tabs changed |
+- About 2.9 s in total. The network parts (Reels page, profile) cannot be shortened by the patch. The rest was trimmed:
+  scan every 250 ms while a video is on screen (was 500), sheet polls 40 ms from 90 ms (was 60 from 150), tab polls 50 ms (was 100) with the
+  same 3 stable polls, verify polls 60 ms. Expect roughly 0.5 to 0.7 s less.
+- Not possible without the profile's id: skipping the Reels page and the sheet. "View main profile" is a server text and action
+  (not in either dex), so there is nothing to call. Untested idea: tap the avatar or name on the Reels page; it may open the profile at once.
+
+### 17.3 Back from the redirected profile
+- Log: `Reels page [...] not redirected: left for its profile 3 s ago`. Back from the profile showed the Reels page (screenshot 3) and a second Back was needed.
+- `MainActivity.onKeyDown/onKeyUp` run the app's own key handler (`X.0ap.A0P` / `A0O`), and `dispatchKeyEvent` only special-cases volume and D-pad keys.
+  So a `KeyEvent` BACK down and up sent to `activity.dispatchKeyEvent` behaves like the real key.
+- Change (`ProfileRedirect.goBack`): when a page that was left for its profile (`DONE`, matched by exact key or by the creator's name) is on screen
+  again, the window is covered ("Going back") and BACK is sent. It waits up to 1.4 s for the page to go, retries after 1.3 s, at most 3 times,
+  then leaves the page alone (old behaviour). `DONE` is now set when the Reels tab step ends, not 2.5 s later, and the scan runs every 120 ms for
+  90 s after that, so the page is caught within about 100 ms.
+- `DONE` is still cleared when the reel feed is back on screen (`noteViewer`), so the same creator is redirected again on the next tap.
+- Log lines (tag `profile`): `Back from the profile landed on the Reels page [...], pressing Back again (try n of 3)`, then `Left the Reels page N ms after Back`
+  or `Still on the Reels page N ms after Back`.
+- Not verified on a device: built from the log and the smali, no APK was run. If the page stays after Back, send the log (Stories and profiles on).
