@@ -51,7 +51,8 @@ final class DownloadButton {
     private static final float FALLBACK_LIKE_ABOVE_VIDEO_BOTTOM_DP = 256f;
     private static final float FALLBACK_PITCH_DP = 72f;
     private static final float FALLBACK_ICON_CENTER_DP = 24f;
-    private static final float GLYPH_DP = 28f;
+    /** One unit of the glyph grid; the glyph is 17 x 16 units, about 30 x 28 dp, like the app's own Like icon. */
+    private static final float GLYPH_UNIT_DP = 1.75f;
     private static final float FALLBACK_CENTER_FROM_EDGE_DP = 26.3f;
     private static final long LIKE_RETRY_MS = 400;
     /** The column is looked up again this often even when the view found earlier still looks right (see {@link #likeOf}). */
@@ -725,29 +726,28 @@ final class DownloadButton {
             invalidate();
         }
 
-        /** Arrow and tray on a 24 unit grid, centered on (cx, cy) and scaled by u px per unit. */
+        /** Arrow and tray on a grid centered on (12, 11.5), (cx, cy) being that point, u px per unit. */
         private void buildGlyph(float cx, float cy, float u) {
             glyph.reset();
-            glyph.moveTo(cx, cy + (3.5f - 12f) * u);
-            glyph.lineTo(cx, cy + (14.5f - 12f) * u);
-            glyph.moveTo(cx + (7.5f - 12f) * u, cy + (10f - 12f) * u);
-            glyph.lineTo(cx, cy + (14.5f - 12f) * u);
-            glyph.lineTo(cx + (16.5f - 12f) * u, cy + (10f - 12f) * u);
-            glyph.moveTo(cx + (4.5f - 12f) * u, cy + (14.5f - 12f) * u);
-            glyph.lineTo(cx + (4.5f - 12f) * u, cy + (17f - 12f) * u);
-            glyph.quadTo(cx + (4.5f - 12f) * u, cy + (19.5f - 12f) * u, cx + (7f - 12f) * u, cy + (19.5f - 12f) * u);
-            glyph.lineTo(cx + (17f - 12f) * u, cy + (19.5f - 12f) * u);
-            glyph.quadTo(cx + (19.5f - 12f) * u, cy + (19.5f - 12f) * u, cx + (19.5f - 12f) * u, cy + (17f - 12f) * u);
-            glyph.lineTo(cx + (19.5f - 12f) * u, cy + (14.5f - 12f) * u);
+            glyph.moveTo(cx, cy + (3.5f - 11.5f) * u);
+            glyph.lineTo(cx, cy + (14.5f - 11.5f) * u);
+            glyph.moveTo(cx + (7f - 12f) * u, cy + (10f - 11.5f) * u);
+            glyph.lineTo(cx, cy + (14.5f - 11.5f) * u);
+            glyph.lineTo(cx + (17f - 12f) * u, cy + (10f - 11.5f) * u);
+            glyph.moveTo(cx + (3.5f - 12f) * u, cy + (14.5f - 11.5f) * u);
+            glyph.lineTo(cx + (3.5f - 12f) * u, cy + (17f - 11.5f) * u);
+            glyph.quadTo(cx + (3.5f - 12f) * u, cy + (19.5f - 11.5f) * u, cx + (6f - 12f) * u, cy + (19.5f - 11.5f) * u);
+            glyph.lineTo(cx + (18f - 12f) * u, cy + (19.5f - 11.5f) * u);
+            glyph.quadTo(cx + (20.5f - 12f) * u, cy + (19.5f - 11.5f) * u, cx + (20.5f - 12f) * u, cy + (17f - 11.5f) * u);
+            glyph.lineTo(cx + (20.5f - 12f) * u, cy + (14.5f - 11.5f) * u);
         }
 
         @Override
         protected void onDraw(Canvas canvas) {
             float cx = getWidth() / 2f;
             float cy = getHeight() / 2f;
-            float box = Math.min(GLYPH_DP * density, Math.min(getWidth(), getHeight()) * 0.8f);
-            float u = box / 24f;
-            float width = 1.9f * box / GLYPH_DP;
+            float u = Math.min(GLYPH_UNIT_DP * density, Math.min(getWidth(), getHeight()) / 18f);
+            float width = 1.4f * u;
             buildGlyph(cx, cy, u);
 
             canvas.save();
