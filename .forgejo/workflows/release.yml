@@ -1,0 +1,55 @@
+name: Release
+
+on:
+  workflow_dispatch:
+  push:
+    paths-ignore:
+      - '*.zip'
+
+jobs:
+  release:
+    name: Release
+    runs-on: codeberg-medium
+    steps:
+      - name: Checkout
+        uses: https://github.com/actions/checkout@v7
+        with:
+          fetch-depth: 0
+          token: ${{ secrets.CB_TOKEN }}
+
+      - name: Setup Java
+        uses: https://github.com/actions/setup-java@v6.0.0
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+
+      - name: Setup Node.js
+        uses: https://github.com/actions/setup-node@v7
+        with:
+          node-version: 'lts/*'
+
+      - name: Gradle GitHub Packages credentials
+        env:
+          GH_USER: ${{ secrets.GH_USER }}
+          GH_PACKAGES_TOKEN: ${{ secrets.GH_PACKAGES_TOKEN }}
+        run: |
+          mkdir -p ~/.gradle
+          printf 'gpr.user=%s\ngpr.key=%s\n' "$GH_USER" "$GH_PACKAGES_TOKEN" >> ~/.gradle/gradle.properties
+
+      - name: Install dependencies
+        run: npm install
+
+      - name: Make gradlew executable
+        run: chmod +x ./gradlew
+
+      - name: Release
+        if: github.ref_name == 'main' || github.ref_name == 'dev'
+        env:
+          GITEA_TOKEN: ${{ secrets.CB_TOKEN }}
+          GITEA_URL: https://codeberg.org
+          GIT_CREDENTIALS: BlazeFTL:${{ secrets.CB_TOKEN }}
+        run: npx semantic-release
+
+      - name: Verify project compiles
+        if: github.ref_name != 'main' && github.ref_name != 'dev'
+        run: ./gradlew :patches:buildAndroid clean --no-daemon
