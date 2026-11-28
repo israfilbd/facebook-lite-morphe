@@ -1,0 +1,49 @@
+name: Extract Repo Root Zip
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '*.zip'
+
+jobs:
+  extract:
+    name: Extract
+    runs-on: codeberg-tiny
+    steps:
+      - name: Checkout
+        uses: https://code.forgejo.org/actions/checkout@v4
+        with:
+          token: ${{ secrets.CB_TOKEN }}
+
+      - name: Extract and remove zip(s)
+        run: |
+          shopt -s nullglob
+          zips=(*.zip)
+          if [ ${#zips[@]} -eq 0 ]; then
+            echo "No zip files in repo root."
+            exit 0
+          fi
+          command -v unzip >/dev/null || (apt-get update -qq && apt-get install -y -qq unzip)
+          for z in "${zips[@]}"; do
+            unzip -o "$z" -d .
+            rm -f "$z"
+          done
+          if [ -f .releaserc ]; then
+            sed -i \
+              -e 's#https://github.com/${owner}/${repo}/releases#https://codeberg.org/${owner}/${repo}/releases#' \
+              -e 's#"@semantic-release/github"#"@saithodev/semantic-release-gitea"#' \
+              -e 's#"successComment": false#"giteaUrl": "https://codeberg.org"#' \
+              .releaserc
+          fi
+          if [ -f package.json ]; then
+            grep -q semantic-release-gitea package.json || sed -i 's#^\( *\)"@semantic-release/exec"#\1"@saithodev/semantic-release-gitea": "^2.1.0",\n\1"@semantic-release/exec"#' package.json
+          fi
+
+      - name: Commit and push
+        run: |
+          git config user.name "BlazeFTL"
+          git config user.email "BlazeFTL@users.noreply.codeberg.org"
+          git add -A
+          git diff --cached --quiet || git commit -m "Extract zip from repo root"
+          git push
