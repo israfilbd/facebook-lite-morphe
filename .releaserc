@@ -36,7 +36,7 @@
       "@MorpheApp/changelog", {
         "releaseJson": {
           "path": "patches-bundle.json",
-          "downloadUrlTemplate": "https://codeberg.org/${owner}/${repo}/releases/download/v${version}/patches-${version}.mpp",
+          "downloadUrlTemplate": "https://github.com/${owner}/${repo}/releases/download/v${version}/patches-${version}.mpp",
           "signatureUrlTemplate": ""
         }
       }
@@ -64,14 +64,14 @@
       }
     ],
     [
-      "@saithodev/semantic-release-gitea",
+      "@semantic-release/github",
       {
-        "giteaUrl": "https://codeberg.org",
         "assets": [
           {
             "path": "patches/build/libs/patches-!(*sources*|*javadoc*).mpp?(.asc)"
           }
-        ]
+        ],
+        "successComment": false
       }
     ],
     [
