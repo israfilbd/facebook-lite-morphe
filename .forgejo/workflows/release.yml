@@ -38,6 +38,10 @@ jobs:
             *read:packages*) ;;
             *) echo "Token lacks read:packages. Use a classic PAT."; exit 1 ;;
           esac
+          pom="https://maven.pkg.github.com/MorpheApp/registry/app/morphe/patches/app.morphe.patches.gradle.plugin/1.3.4/app.morphe.patches.gradle.plugin-1.3.4.pom"
+          code=$(curl -sS -L -o /dev/null -w '%{http_code}' -u "$GH_USER:$GH_PACKAGES_TOKEN" "$pom" || true)
+          echo "Registry probe HTTP status: $code (200 = ok, 401 = bad credentials, 404 = version missing or no access)"
+          [ "$code" = "200" ] || exit 1
           gh_home="${GRADLE_USER_HOME:-$HOME/.gradle}"
           mkdir -p "$gh_home"
           printf 'gpr.user=%s\ngpr.key=%s\n' "$GH_USER" "$GH_PACKAGES_TOKEN" >> "$gh_home/gradle.properties"
