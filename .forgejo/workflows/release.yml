@@ -27,8 +27,20 @@ jobs:
           GH_USER: ${{ secrets.GH_USER }}
           GH_PACKAGES_TOKEN: ${{ secrets.GH_PACKAGES_TOKEN }}
         run: |
-          mkdir -p ~/.gradle
-          printf 'gpr.user=%s\ngpr.key=%s\n' "$GH_USER" "$GH_PACKAGES_TOKEN" >> ~/.gradle/gradle.properties
+          set -eu
+          if [ -z "${GH_USER:-}" ] || [ -z "${GH_PACKAGES_TOKEN:-}" ]; then
+            echo "Secret GH_USER or GH_PACKAGES_TOKEN is empty."
+            exit 1
+          fi
+          scopes=$(curl -sS -D - -o /dev/null -H "Authorization: token $GH_PACKAGES_TOKEN" https://api.github.com/user | tr -d '\r' | awk -F': ' 'tolower($1)=="x-oauth-scopes"{print $2}')
+          echo "Token scopes: ${scopes:-none}"
+          case "$scopes" in
+            *read:packages*) ;;
+            *) echo "Token lacks read:packages. Use a classic PAT."; exit 1 ;;
+          esac
+          gh_home="${GRADLE_USER_HOME:-$HOME/.gradle}"
+          mkdir -p "$gh_home"
+          printf 'gpr.user=%s\ngpr.key=%s\n' "$GH_USER" "$GH_PACKAGES_TOKEN" >> "$gh_home/gradle.properties"
 
       - name: Install Java 21
         run: |
@@ -62,6 +74,11 @@ jobs:
 
       - name: Make gradlew executable
         run: chmod +x ./gradlew
+
+      - name: Gradle preflight
+        run: |
+          . "$HOME/.java-env"
+          ./gradlew help --no-daemon --console=plain
 
       - name: Release
         if: github.ref_name == 'main' || github.ref_name == 'dev'
