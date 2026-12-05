@@ -1,0 +1,131 @@
+name: Test Build (single patch)
+
+on:
+  workflow_dispatch:
+    inputs:
+      make_release:
+        description: 'Create a tagged Codeberg release instead of uploading an artifact'
+        type: boolean
+        default: false
+  push:
+    paths-ignore:
+      - '*.zip'
+
+jobs:
+  build:
+    name: Build patches.mpp
+    if: |
+      github.event_name == 'workflow_dispatch' ||
+      startsWith(github.event.head_commit.message, 'sin:')
+    runs-on: codeberg-medium
+    steps:
+      - name: Checkout
+        uses: https://github.com/actions/checkout@v7
+        with:
+          fetch-depth: 0
+          token: ${{ secrets.CB_TOKEN }}
+
+      - name: Setup Java
+        id: java
+        uses: https://github.com/actions/setup-java@v6.0.0
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+
+      - name: Gradle GitHub Packages credentials
+        env:
+          GH_USER: ${{ secrets.GH_USER }}
+          GH_PACKAGES_TOKEN: ${{ secrets.GH_PACKAGES_TOKEN }}
+        run: |
+          mkdir -p ~/.gradle
+          printf 'gpr.user=%s\ngpr.key=%s\n' "$GH_USER" "$GH_PACKAGES_TOKEN" >> ~/.gradle/gradle.properties
+
+      - name: Resolve Java
+        env:
+          SETUP_JAVA_HOME: ${{ steps.java.outputs.path }}
+        run: |
+          jh="$SETUP_JAVA_HOME"
+          if [ ! -x "$jh/bin/java" ]; then
+            bin=$(find "${RUNNER_TOOL_CACHE:-/opt/hostedtoolcache}" /usr/lib/jvm -path '*/bin/java' \( -type f -o -type l \) 2>/dev/null | head -n1)
+            if [ -z "$bin" ]; then
+              echo "Java not found"
+              exit 1
+            fi
+            jh="$(dirname "$(dirname "$(readlink -f "$bin")")")"
+          fi
+          printf 'export JAVA_HOME=%s\nexport PATH=%s/bin:$PATH\n' "$jh" "$jh" > "$HOME/.java-env"
+          . "$HOME/.java-env"
+          echo "JAVA_HOME=$JAVA_HOME"
+          java -version
+
+      - name: Make gradlew executable
+        run: chmod +x ./gradlew
+
+      - name: Determine next version
+        id: ver
+        run: |
+          last_tag=$(git for-each-ref refs/tags --sort=-creatordate --format='%(refname:short)' | head -n1)
+          if [ -z "$last_tag" ]; then
+            last_tag="v0.0.0"
+          fi
+          ver="${last_tag#v}"
+
+          if [[ "$ver" =~ ^([0-9]+\.[0-9]+\.[0-9]+)-dev\.([0-9]+)$ ]]; then
+            base="${BASH_REMATCH[1]}"
+            dev="${BASH_REMATCH[2]}"
+            next="${base}-dev.$((dev + 1))"
+          elif [[ "$ver" =~ ^([0-9]+)\.([0-9]+)\.([0-9]+)$ ]]; then
+            major="${BASH_REMATCH[1]}"
+            minor="${BASH_REMATCH[2]}"
+            patch="${BASH_REMATCH[3]}"
+            next="${major}.${minor}.$((patch + 1))"
+          else
+            echo "Unrecognized tag format: $last_tag" >&2
+            exit 1
+          fi
+
+          echo "last_tag=$last_tag" >> "$GITHUB_OUTPUT"
+          echo "version=$next" >> "$GITHUB_OUTPUT"
+          echo "tag=v${next}" >> "$GITHUB_OUTPUT"
+
+      - name: Build patches.mpp
+        run: |
+          . "$HOME/.java-env"
+          ./gradlew :patches:buildAndroid -Pversion=${{ steps.ver.outputs.version }} --no-daemon
+
+      - name: Stage build artifact
+        id: stage
+        run: |
+          mkdir -p /tmp/out
+          src="$(ls patches/build/libs/patches-*.mpp | head -n1)"
+          name="patches-${{ steps.ver.outputs.version }}.mpp"
+          cp "$src" "/tmp/out/$name"
+          echo "path=/tmp/out/$name" >> "$GITHUB_OUTPUT"
+          echo "name=$name" >> "$GITHUB_OUTPUT"
+
+      - name: Upload artifact
+        if: github.event.inputs.make_release != 'true'
+        uses: https://code.forgejo.org/forgejo/upload-artifact@v4
+        with:
+          name: ${{ steps.stage.outputs.name }}
+          path: ${{ steps.stage.outputs.path }}
+
+      - name: Create Codeberg Release
+        if: github.event_name == 'workflow_dispatch' && github.event.inputs.make_release == 'true'
+        env:
+          CB_TOKEN: ${{ secrets.CB_TOKEN }}
+        run: |
+          set -euo pipefail
+          api="https://codeberg.org/api/v1/repos/${{ github.repository }}"
+          tag="${{ steps.ver.outputs.tag }}"
+          pre=false
+          case "${{ steps.ver.outputs.version }}" in *-dev.*) pre=true ;; esac
+          body="Manual test build release from $(git rev-parse --short HEAD). Previous tag: ${{ steps.ver.outputs.last_tag }}"
+          id=$(curl -fsS -X POST "$api/releases" \
+            -H "Authorization: token $CB_TOKEN" \
+            -H "Content-Type: application/json" \
+            -d "{\"tag_name\":\"$tag\",\"target_commitish\":\"$(git rev-parse HEAD)\",\"name\":\"$tag\",\"body\":\"$body\",\"prerelease\":$pre}" \
+            | python3 -c 'import sys,json;print(json.load(sys.stdin)["id"])')
+          curl -fsS -X POST "$api/releases/$id/assets?name=${{ steps.stage.outputs.name }}" \
+            -H "Authorization: token $CB_TOKEN" \
+            -F "attachment=@${{ steps.stage.outputs.path }}"

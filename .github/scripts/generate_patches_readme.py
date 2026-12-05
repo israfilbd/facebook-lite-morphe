@@ -427,7 +427,7 @@ def spoiler(label, count, targets, tbl, pkg=None, expanded=False):
 
 def build_content():
     lines = [
-        f"> **[v{ver}](https://github.com/{owner}/{repo}/releases/tag/v{ver})**"
+        f"> **[v{ver}](https://codeberg.org/{owner}/{repo}/releases/tag/v{ver})**"
         f"&nbsp;&nbsp;•&nbsp;&nbsp;`{branch}`&nbsp;&nbsp;•&nbsp;&nbsp;{total} patches total"
     ]
     if not NO_ICONS:
