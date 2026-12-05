@@ -44,18 +44,33 @@ jobs:
         env:
           SETUP_JAVA_HOME: ${{ steps.java.outputs.path }}
         run: |
-          jh="$SETUP_JAVA_HOME"
-          if [ ! -x "$jh/bin/java" ]; then
-            bin=$(find "${RUNNER_TOOL_CACHE:-/opt/hostedtoolcache}" /usr/lib/jvm -path '*/bin/java' \( -type f -o -type l \) 2>/dev/null | head -n1)
+          echo "setup-java path: '${SETUP_JAVA_HOME:-}'"
+          echo "JAVA_HOME: '${JAVA_HOME:-}'"
+          echo "RUNNER_TOOL_CACHE: '${RUNNER_TOOL_CACHE:-}'"
+          command -v java || echo "java not on PATH"
+          jh="${SETUP_JAVA_HOME:-}"
+          if [ -z "$jh" ] || [ ! -x "$jh/bin/java" ]; then
+            jh="${JAVA_HOME:-}"
+          fi
+          if [ -z "$jh" ] || [ ! -x "$jh/bin/java" ]; then
+            bin=""
+            for d in "${RUNNER_TOOL_CACHE:-}" /opt/hostedtoolcache "$HOME/hostedtoolcache" /usr/lib/jvm /usr/local/lib/jvm; do
+              [ -n "$d" ] && [ -d "$d" ] || continue
+              bin=$(find "$d" -maxdepth 8 -path '*/bin/java' \( -type f -o -type l \) 2>/dev/null | head -n1 || true)
+              if [ -n "$bin" ]; then
+                break
+              fi
+            done
             if [ -z "$bin" ]; then
-              echo "Java not found"
+              echo "Java not found. Searched tool cache and /usr/lib/jvm."
+              ls -la "${RUNNER_TOOL_CACHE:-/nonexistent}" 2>&1 | head -n 20 || true
               exit 1
             fi
             jh="$(dirname "$(dirname "$(readlink -f "$bin")")")"
           fi
           printf 'export JAVA_HOME=%s\nexport PATH=%s/bin:$PATH\n' "$jh" "$jh" > "$HOME/.java-env"
           . "$HOME/.java-env"
-          echo "JAVA_HOME=$JAVA_HOME"
+          echo "Using JAVA_HOME=$JAVA_HOME"
           java -version
 
       - name: Make gradlew executable
@@ -68,7 +83,7 @@ jobs:
           if [ -z "$last_tag" ]; then
             last_tag="v0.0.0"
           fi
-          ver="${last_tag#v}"
+          ver="${last_tag#[vV]}"
 
           if [[ "$ver" =~ ^([0-9]+\.[0-9]+\.[0-9]+)-dev\.([0-9]+)$ ]]; then
             base="${BASH_REMATCH[1]}"
