@@ -17,13 +17,6 @@ jobs:
           fetch-depth: 0
           token: ${{ secrets.CB_TOKEN }}
 
-      - name: Setup Java
-        id: java
-        uses: https://github.com/actions/setup-java@v6.0.0
-        with:
-          distribution: 'temurin'
-          java-version: '21'
-
       - name: Setup Node.js
         uses: https://github.com/actions/setup-node@v7
         with:
@@ -37,35 +30,29 @@ jobs:
           mkdir -p ~/.gradle
           printf 'gpr.user=%s\ngpr.key=%s\n' "$GH_USER" "$GH_PACKAGES_TOKEN" >> ~/.gradle/gradle.properties
 
-      - name: Resolve Java
-        env:
-          SETUP_JAVA_HOME: ${{ steps.java.outputs.path }}
+      - name: Install Java 21
         run: |
-          echo "setup-java path: '${SETUP_JAVA_HOME:-}'"
-          echo "JAVA_HOME: '${JAVA_HOME:-}'"
-          echo "RUNNER_TOOL_CACHE: '${RUNNER_TOOL_CACHE:-}'"
-          command -v java || echo "java not on PATH"
-          jh="${SETUP_JAVA_HOME:-}"
-          if [ -z "$jh" ] || [ ! -x "$jh/bin/java" ]; then
-            jh="${JAVA_HOME:-}"
-          fi
-          if [ -z "$jh" ] || [ ! -x "$jh/bin/java" ]; then
-            bin=""
-            for d in "${RUNNER_TOOL_CACHE:-}" /opt/hostedtoolcache "$HOME/hostedtoolcache" /usr/lib/jvm /usr/local/lib/jvm; do
-              [ -n "$d" ] && [ -d "$d" ] || continue
-              bin=$(find "$d" -maxdepth 8 -path '*/bin/java' \( -type f -o -type l \) 2>/dev/null | head -n1 || true)
-              if [ -n "$bin" ]; then
-                break
-              fi
-            done
-            if [ -z "$bin" ]; then
-              echo "Java not found. Searched tool cache and /usr/lib/jvm."
-              ls -la "${RUNNER_TOOL_CACHE:-/nonexistent}" 2>&1 | head -n 20 || true
-              exit 1
+          set -eu
+          dest="$HOME/jdk-21"
+          if [ ! -x "$dest/bin/java" ]; then
+            case "$(uname -m)" in
+              x86_64) arch=x64 ;;
+              aarch64|arm64) arch=aarch64 ;;
+              *) echo "Unsupported arch: $(uname -m)"; exit 1 ;;
+            esac
+            url="https://api.adoptium.net/v3/binary/latest/21/ga/linux/${arch}/jdk/hotspot/normal/eclipse"
+            tgz="$(mktemp)"
+            echo "Downloading Temurin 21 (${arch})"
+            if command -v curl >/dev/null 2>&1; then
+              curl -fsSL --retry 3 -o "$tgz" "$url"
+            else
+              wget -q -O "$tgz" "$url"
             fi
-            jh="$(dirname "$(dirname "$(readlink -f "$bin")")")"
+            mkdir -p "$dest"
+            tar -xzf "$tgz" -C "$dest" --strip-components=1
+            rm -f "$tgz"
           fi
-          printf 'export JAVA_HOME=%s\nexport PATH=%s/bin:$PATH\n' "$jh" "$jh" > "$HOME/.java-env"
+          printf 'export JAVA_HOME=%s\nexport PATH=%s/bin:$PATH\n' "$dest" "$dest" > "$HOME/.java-env"
           . "$HOME/.java-env"
           echo "Using JAVA_HOME=$JAVA_HOME"
           java -version
