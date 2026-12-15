@@ -64,7 +64,7 @@ private val settingsActivityPatch = resourcePatch {
             }
         }
 
-        get("res/xml/morphe_shortcuts.xml", false).writeText(
+        get("res/xml/morphe_shortcuts.xml", false).apply { parentFile?.mkdirs() }.writeText(
             """
             <?xml version="1.0" encoding="utf-8"?>
             <shortcuts xmlns:android="$ANDROID_NS">

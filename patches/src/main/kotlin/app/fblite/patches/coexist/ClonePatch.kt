@@ -245,17 +245,15 @@ private val clonePackagePatch = resourcePatch {
         }
 
         if (labelStrings.isNotEmpty()) {
-            get("res", false).listFiles { file -> file.isDirectory && (file.name == "values" || file.name.startsWith("values-")) }
-                ?.forEach { folder ->
-                    if (!folder.resolve("strings.xml").isFile) return@forEach
-                    document("res/${folder.name}/strings.xml").use { strings ->
-                        val list = strings.getElementsByTagName("string")
-                        for (index in 0 until list.length) {
-                            val string = list.item(index) as Element
-                            if (string.getAttribute("name") in labelStrings) string.textContent = newName
-                        }
+            decode("res/values*/strings.xml").forEach { path ->
+                document(path).use { strings ->
+                    val list = strings.getElementsByTagName("string")
+                    for (index in 0 until list.length) {
+                        val string = list.item(index) as Element
+                        if (string.getAttribute("name") in labelStrings) string.textContent = newName
                     }
                 }
+            }
         }
     }
 

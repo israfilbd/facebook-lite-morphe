@@ -138,7 +138,7 @@ Morphe settings has a **Debug logging** switch and **Save log to Downloads**. Th
 
 ## 🛠️ Build
 
-Requires JDK 21 and a GitHub PAT with `read:packages` (see [Morphe patcher setup](https://github.com/MorpheApp/morphe-patcher/blob/main/docs/2_1_setup.md#-prepare-the-environment)):
+Requires JDK 21:
 
 ```
 ./gradlew buildAndroid
