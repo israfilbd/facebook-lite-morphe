@@ -1,3 +1,10 @@
+## [1.6.12](https://github.com/ngkbthg/facebook-lite-morphe/compare/v1.6.11...v1.6.12) (2026-12-15)
+
+### 🐛 Bug Fixes
+
+* improve system font rendering in feed and update repo metadata ([8fe208e](https://github.com/ngkbthg/facebook-lite-morphe/commit/8fe208e4d816f14358f5862e632202bb2d8a8925))
+* migrate to public Morphe Gradle plugin 2.3.1 and patcher 2.9.0 ([2dc727a](https://github.com/ngkbthg/facebook-lite-morphe/commit/2dc727a76abb4acc6cfe97b82e216ad2edeb1699))
+
 ## [1.6.11](https://github.com/BlazeFTL/FaceBook-Lite-Morphe/compare/v1.6.10...v1.6.11) (2026-11-23)
 
 ### 🐛 Bug Fixes
