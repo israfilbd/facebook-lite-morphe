@@ -5,14 +5,14 @@
   <img src=".github/assets/fblite-banner-light.svg" alt="Facebook Lite patches by BlazeFTL" width="800">
 </picture>
 
-[![Downloads badge](https://img.shields.io/github/downloads/BlazeFTL/FaceBook-Lite-Morphe/total?style=for-the-badge&label=Downloads&color=1877F2&logo=github&logoColor=white)](https://github.com/BlazeFTL/FaceBook-Lite-Morphe/releases)
-[![Release badge](https://img.shields.io/github/v/release/BlazeFTL/FaceBook-Lite-Morphe?include_prereleases&style=for-the-badge&label=Release&color=FF5E5B&logo=github&logoColor=white)](https://github.com/BlazeFTL/FaceBook-Lite-Morphe/releases/latest)
-[![Stars badge](https://img.shields.io/github/stars/BlazeFTL/FaceBook-Lite-Morphe?style=for-the-badge&label=Stars&color=1877F2&logo=github&logoColor=white)](https://github.com/BlazeFTL/FaceBook-Lite-Morphe/stargazers)
+[![Downloads badge](https://img.shields.io/github/downloads/ngkbthg/facebook-lite-morphe/total?style=for-the-badge&label=Downloads&color=1877F2&logo=github&logoColor=white)](https://github.com/ngkbthg/facebook-lite-morphe/releases)
+[![Release badge](https://img.shields.io/github/v/release/ngkbthg/facebook-lite-morphe?include_prereleases&style=for-the-badge&label=Release&color=FF5E5B&logo=github&logoColor=white)](https://github.com/ngkbthg/facebook-lite-morphe/releases/latest)
+[![Stars badge](https://img.shields.io/github/stars/ngkbthg/facebook-lite-morphe?style=for-the-badge&label=Stars&color=1877F2&logo=github&logoColor=white)](https://github.com/ngkbthg/facebook-lite-morphe/stargazers)
 
 [![Facebook Lite badge](https://img.shields.io/badge/Facebook%20Lite-536.0.0.11.107-1877F2?style=for-the-badge&logo=facebook&logoColor=white)](#-patches-list)
 [![License badge](https://img.shields.io/badge/License-GPLv3-FF5E5B?style=for-the-badge)](LICENSE)
 
-<a href="https://morphe.software/add-source?github=BlazeFTL/FaceBook-Lite-Morphe" title="Add this source to Morphe">
+<a href="https://morphe.software/add-source?github=ngkbthg/facebook-lite-morphe" title="Add this source to Morphe">
   <img alt="Add to Morphe" src="https://img.shields.io/badge/Morphe-Add%20this%20source-1877F2?style=for-the-badge" height="38"/>
 </a>
 
@@ -34,7 +34,7 @@
 
 ## ⚡ Usage
 
-Click **[Add To Morphe↗️](https://morphe.software/add-source?github=BlazeFTL/FaceBook-Lite-Morphe)** with Morphe installed, or add `https://github.com/BlazeFTL/FaceBook-Lite-Morphe` as a patch source in Morphe. Pick Facebook Lite, select patches, patch.
+Click **[Add To Morphe↗️](https://morphe.software/add-source?github=ngkbthg/facebook-lite-morphe)** with Morphe installed, or add `https://github.com/ngkbthg/facebook-lite-morphe` as a patch source in Morphe. Pick Facebook Lite, select patches, patch.
 
 > [!NOTE]
 > Supports Facebook Lite `536.0.0.11.107` only. Use an untouched APK, not someone else's mod.
@@ -144,7 +144,7 @@ Requires JDK 21 and a GitHub PAT with `read:packages` (see [Morphe patcher setup
 ./gradlew buildAndroid
 ```
 
-The bundle is written to `patches/build/libs/*.mpp`. Pushing to `main` or `dev` builds and publishes a release with GitHub Actions.
+The bundle is written to `patches/build/libs/*.mpp`. Pushing to `main` builds and publishes a release with GitHub Actions.
 
 ## 🤝 Credits
 

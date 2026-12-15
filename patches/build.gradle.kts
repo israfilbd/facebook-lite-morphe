@@ -4,10 +4,10 @@ patches {
     about {
         name = "Morphe FB Lite"
         description = "Morphe patches for Facebook Lite"
-        source = "git@github.com:ToThangGTVT/morphe-fb-lite.git"
-        author = "ToThangGTVT"
+        source = "git@github.com:ngkbthg/facebook-lite-morphe.git"
+        author = "ToThangGTVT, BlazeFTL, ngkbthg"
         contact = "na"
-        website = "https://github.com/ToThangGTVT/morphe-fb-lite"
+        website = "https://github.com/ngkbthg/facebook-lite-morphe"
         license = "GPLv3"
     }
 }
