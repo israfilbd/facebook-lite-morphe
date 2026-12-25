@@ -1,3 +1,9 @@
+## [1.6.13](https://github.com/israfilbd/facebook-lite-morphe/compare/v1.6.12...v1.6.13) (2026-12-25)
+
+### 🐛 Bug Fixes
+
+* stop the 536 class replacements from crashing Facebook Lite 543 ([fe298b5](https://github.com/israfilbd/facebook-lite-morphe/commit/fe298b5062b36949d2490c437f1977d47cf85024))
+
 ## [1.6.12](https://github.com/ngkbthg/facebook-lite-morphe/compare/v1.6.11...v1.6.12) (2026-12-15)
 
 ### 🐛 Bug Fixes

@@ -14,7 +14,7 @@ patches are for 536 only.
 ## Patches
 
 <!-- PATCHES_START -->
-[v1.6.12](https://github.com/ngkbthg/facebook-lite-morphe/releases/tag/v1.6.12) (`main`, 12 patches)
+[v1.6.13](https://github.com/israfilbd/facebook-lite-morphe/releases/tag/v1.6.13) (`main`, 12 patches)
 
 - [Clone install](patches/src/main/kotlin/app/fblite/patches/coexist/ClonePatch.kt)
 - [Disable in-app browser](patches/src/main/kotlin/app/fblite/patches/browser/DisableInAppBrowserPatch.kt)
