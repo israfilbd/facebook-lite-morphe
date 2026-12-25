@@ -14,12 +14,13 @@ patches are for 536 only.
 ## Patches
 
 <!-- PATCHES_START -->
-[v1.6.14](https://github.com/israfilbd/facebook-lite-morphe/releases/tag/v1.6.14) (`main`, 12 patches)
+[v1.6.15](https://github.com/israfilbd/facebook-lite-morphe/releases/tag/v1.6.15) (`main`, 13 patches)
 
 - [Clone install](patches/src/main/kotlin/app/fblite/patches/coexist/ClonePatch.kt)
 - [Disable in-app browser](patches/src/main/kotlin/app/fblite/patches/browser/DisableInAppBrowserPatch.kt)
 - [Double tap to seek](patches/src/main/kotlin/app/fblite/patches/video/VideoFeaturePatches.kt)
 - [Hide sponsored posts](patches/src/main/kotlin/app/fblite/patches/ads/HideSponsoredPostsPatch.kt)
+- [Hide sponsored posts (v543)](patches/src/main/kotlin/app/fblite/patches/ads/HideSponsoredPosts543Patch.kt)
 - [Install beside Meta's apps](patches/src/main/kotlin/app/fblite/patches/coexist/InstallBesideMetaAppsPatch.kt)
 - [Morphe settings](patches/src/main/kotlin/app/fblite/patches/settings/MorpheSettingsPatch.kt)
 - [Open profile when no reels](patches/src/main/kotlin/app/fblite/patches/video/VideoFeaturePatches.kt)

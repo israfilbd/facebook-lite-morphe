@@ -1,3 +1,9 @@
+## [1.6.15](https://github.com/israfilbd/facebook-lite-morphe/compare/v1.6.14...v1.6.15) (2026-12-25)
+
+### 🐛 Bug Fixes
+
+* hide sponsored posts on Facebook Lite 543 ([c31b78d](https://github.com/israfilbd/facebook-lite-morphe/commit/c31b78d81e20f7c9c3496d505f7bbe46f6f12e36))
+
 ## [1.6.14](https://github.com/israfilbd/facebook-lite-morphe/compare/v1.6.13...v1.6.14) (2026-12-25)
 
 ### 🐛 Bug Fixes
