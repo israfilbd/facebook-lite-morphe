@@ -3,6 +3,7 @@ package app.fblite.patches.ads
 import app.fblite.patches.font.AttachBaseContextFingerprint
 import app.fblite.patches.settings.morpheSettingsPatch
 import app.fblite.patches.shared.Constants.COMPATIBILITY_FACEBOOK_LITE
+import app.fblite.patches.shared.Constants.requireFacebookLite536
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.bytecodePatch
 
@@ -28,6 +29,8 @@ val hideSponsoredPostsPatch = bytecodePatch(
     extendWith("extensions/hideads.mpe")
 
     execute {
+        requireFacebookLite536()
+
         AttachBaseContextFingerprint.method.addInstructions(
             0,
             // attachBaseContext has 31 locals, so p0 and p1 are above v15 and need the range form.

@@ -1,6 +1,6 @@
 package app.fblite.patches.coexist
 
-import app.fblite.patches.shared.Constants.COMPATIBILITY_FACEBOOK_LITE
+import app.fblite.patches.shared.Constants.COMPATIBILITY_FACEBOOK_LITE_WITH_543
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.patch.resourcePatch
@@ -52,7 +52,7 @@ val installBesideMetaAppsPatch = bytecodePatch(
         "by renaming the permissions it shares with them.",
     default = true
 ) {
-    compatibleWith(COMPATIBILITY_FACEBOOK_LITE)
+    compatibleWith(COMPATIBILITY_FACEBOOK_LITE_WITH_543)
 
     dependsOn(renameSharedPermissionsPatch)
 }

@@ -1,6 +1,6 @@
 package app.fblite.patches.font
 
-import app.fblite.patches.shared.Constants.COMPATIBILITY_FACEBOOK_LITE
+import app.fblite.patches.shared.Constants.COMPATIBILITY_FACEBOOK_LITE_WITH_543
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.patch.bytecodePatch
 
@@ -12,7 +12,7 @@ val useSystemFontPatch = bytecodePatch(
     description = "Blocks the downloaded Meta fonts (Optimistic, Instagram Sans, emoji, ...) so the app falls back to the system font.",
     default = false
 ) {
-    compatibleWith(COMPATIBILITY_FACEBOOK_LITE)
+    compatibleWith(COMPATIBILITY_FACEBOOK_LITE_WITH_543)
 
     extendWith("extensions/extension.mpe")
 

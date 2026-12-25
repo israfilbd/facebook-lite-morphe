@@ -1,6 +1,7 @@
 package app.fblite.patches.font
 
 import app.fblite.patches.shared.Constants.COMPATIBILITY_FACEBOOK_LITE
+import app.fblite.patches.shared.Constants.requireFacebookLite536
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.patch.bytecodePatch
 
@@ -22,6 +23,8 @@ val useSystemFontInFeedPatch = bytecodePatch(
     extendWith("extensions/feedfont.mpe")
 
     execute {
+        requireFacebookLite536()
+
         AttachBaseContextFingerprint.method.addInstruction(
             0,
             // attachBaseContext has 31 locals, so p1 is above v15 and needs the range form.
