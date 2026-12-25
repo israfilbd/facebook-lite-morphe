@@ -427,3 +427,23 @@ Device: OnePlus PJZ110, 1440x3168, density 3.5, Facebook Lite 536.0.0.11.107. Lo
 - New log line (tag `video`) when the button moves more than 6 dp while the video itself does not: `Download button moved N px: anchor top ... pitch ... icon center ... anchor ...`.
   If the button still jumps after Like, send the log of that run.
 - Not verified on a device.
+
+## Facebook Lite 543.0.0.6.108: hide sponsored posts
+
+Found statically from the 543 dex (2026-12-26). Not yet checked against a debug log from a device.
+
+| Role | 536 | 543 |
+|---|---|---|
+| Props decoder (replaced) | `X.1E8` | `X.15H` |
+| Component interface / base class | `X.0hc` / `X.0hd` | `X.0hS` / `X.0hV` |
+| List container / its children | `X.0hg`, `ADt()` | `X.0hk` (extends `X.0hc`), `AFc()`, fields `A0S` or `A04` |
+| Id, group, height, hidden, parent | `A1c`, `A0w`, `A0j`, `A2e`, `A19` | `A1e`, `A0x`, `A0k`, `A2g`, `A1A` |
+| Text component, its text | `X.0i5`, `AHV()` | `X.0i7`, `AJg()` |
+| Decode input / target | `X.0Fn` / `X.1I5` | `X.0ES` / `X.18u` |
+| App class loader | `X.09V` | `X.08S` |
+
+- Hidden, height, id and text are confirmed by how the app reads them: `X.0hV.ASr()` returns `A2g`, and the renderer and
+  hit test skip such nodes. The group field `A0x` is the least certain one.
+- The 543 rule uses the "Sponsored" label and the group id. The 536 markers (`A2Z`, `A2m`, `A0M`) were not mapped.
+- Sponsored reels and reel videos (`ReelAds`, `AdVideos`, `SponsoredReels`) are not ported.
+- Debug logging writes `FEED` lines (tag `ads543`): each child of the feed with its group, height, label and texts.

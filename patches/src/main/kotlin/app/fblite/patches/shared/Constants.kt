@@ -21,6 +21,9 @@ object Constants {
     /** For patches whose extensions name obfuscated classes of 536.0.0.11.107. */
     val COMPATIBILITY_FACEBOOK_LITE = facebookLite(AppTarget(version = VERSION_536))
 
+    /** For patches whose extensions name obfuscated classes of 543.0.0.6.108. */
+    val COMPATIBILITY_FACEBOOK_LITE_543 = facebookLite(AppTarget(version = VERSION_543))
+
     /** For patches that use no obfuscated name, so they also apply to 543.0.0.6.108. */
     val COMPATIBILITY_FACEBOOK_LITE_WITH_543 = facebookLite(
         AppTarget(version = VERSION_543),
@@ -36,6 +39,14 @@ object Constants {
         val version = packageMetadata.versionName
         if (version != VERSION_536) {
             throw PatchException("This patch supports only Facebook Lite $VERSION_536, not $version. Turn it off.")
+        }
+    }
+
+    /** The same guard as [requireFacebookLite536], for the patches that replace classes of 543.0.0.6.108. */
+    fun BytecodePatchContext.requireFacebookLite543() {
+        val version = packageMetadata.versionName
+        if (version != VERSION_543) {
+            throw PatchException("This patch supports only Facebook Lite $VERSION_543, not $version. Turn it off.")
         }
     }
 }
