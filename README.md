@@ -2,7 +2,7 @@
 
 Morphe patches for Facebook Lite (`com.facebook.lite`, `536.0.0.11.107`).
 
-On `543.0.0.6.108` (experimental) only Disable in-app browser, Install beside Meta's apps, Morphe settings and
+On `543.0.0.6.108` only Disable in-app browser, Install beside Meta's apps, Morphe settings and
 Use system font apply. There, Morphe settings is for the font size; video and ad switches have no effect. The other
 patches are for 536 only.
 

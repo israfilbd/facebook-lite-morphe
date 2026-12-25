@@ -23,7 +23,7 @@ object Constants {
 
     /** For patches that use no obfuscated name, so they also apply to 543.0.0.6.108. */
     val COMPATIBILITY_FACEBOOK_LITE_WITH_543 = facebookLite(
-        AppTarget(version = VERSION_543, isExperimental = true),
+        AppTarget(version = VERSION_543),
         AppTarget(version = VERSION_536),
     )
 
