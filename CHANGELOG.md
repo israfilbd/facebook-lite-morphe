@@ -1,3 +1,9 @@
+## [1.6.14](https://github.com/israfilbd/facebook-lite-morphe/compare/v1.6.13...v1.6.14) (2026-12-25)
+
+### 🐛 Bug Fixes
+
+* list Facebook Lite 543 as supported for the patches that apply to it ([a38ca8f](https://github.com/israfilbd/facebook-lite-morphe/commit/a38ca8f6548221341e4eb447073fa48d2b46533c))
+
 ## [1.6.13](https://github.com/israfilbd/facebook-lite-morphe/compare/v1.6.12...v1.6.13) (2026-12-25)
 
 ### 🐛 Bug Fixes
