@@ -1,3 +1,9 @@
+## [1.7.0](https://github.com/israfilbd/facebook-lite-morphe/compare/v1.6.17...v1.7.0) (2026-12-26)
+
+### ✨ New Features
+
+* Support Facebook Lite 544.0.0.11.106 and drop 543 ([724a131](https://github.com/israfilbd/facebook-lite-morphe/commit/724a131474e914c7a9a439ea3f7c3d60b3134bc4))
+
 ## [1.6.17](https://github.com/israfilbd/facebook-lite-morphe/compare/v1.6.16...v1.6.17) (2026-12-26)
 
 ### 🐛 Bug Fixes

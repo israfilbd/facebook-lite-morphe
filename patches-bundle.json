@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-26T09:57:11",
-  "description": "## [1.6.17](https://github.com/israfilbd/facebook-lite-morphe/compare/v1.6.16...v1.6.17) (2026-12-26)\n\n### 🐛 Bug Fixes\n\n* Skip sponsored reels reliably and remove the 536 hide patch ([7412ae7](https://github.com/israfilbd/facebook-lite-morphe/commit/7412ae7f5457ef38d858e6b1c38741915fd85255))",
-  "download_url": "https://github.com/israfilbd/facebook-lite-morphe/releases/download/v1.6.17/patches-1.6.17.mpp",
+  "created_at": "2026-12-26T15:38:31",
+  "description": "## [1.7.0](https://github.com/israfilbd/facebook-lite-morphe/compare/v1.6.17...v1.7.0) (2026-12-26)\n\n### ✨ New Features\n\n* Support Facebook Lite 544.0.0.11.106 and drop 543 ([724a131](https://github.com/israfilbd/facebook-lite-morphe/commit/724a131474e914c7a9a439ea3f7c3d60b3134bc4))",
+  "download_url": "https://github.com/israfilbd/facebook-lite-morphe/releases/download/v1.7.0/patches-1.7.0.mpp",
   "signature_download_url": "",
-  "version": "1.6.17"
+  "version": "1.7.0"
 }

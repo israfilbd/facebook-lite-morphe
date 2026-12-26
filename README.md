@@ -13,7 +13,7 @@ Morphe settings and Use system font apply to both versions. The other patches ar
 ## Patches
 
 <!-- PATCHES_START -->
-[v1.6.17](https://github.com/israfilbd/facebook-lite-morphe/releases/tag/v1.6.17) (`main`, 12 patches)
+[v1.7.0](https://github.com/israfilbd/facebook-lite-morphe/releases/tag/v1.7.0) (`main`, 12 patches)
 
 - [Clone install](patches/src/main/kotlin/app/fblite/patches/coexist/ClonePatch.kt)
 - [Disable in-app browser](patches/src/main/kotlin/app/fblite/patches/browser/DisableInAppBrowserPatch.kt)
