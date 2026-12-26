@@ -1,3 +1,9 @@
+## [1.6.16](https://github.com/israfilbd/facebook-lite-morphe/compare/v1.6.15...v1.6.16) (2026-12-26)
+
+### 🐛 Bug Fixes
+
+* Hide sponsored reels on 543 and align the short video seek bar ([09a1e34](https://github.com/israfilbd/facebook-lite-morphe/commit/09a1e3478bef6def5a31760d5c887d035acdf820))
+
 ## [1.6.15](https://github.com/israfilbd/facebook-lite-morphe/compare/v1.6.14...v1.6.15) (2026-12-25)
 
 ### 🐛 Bug Fixes

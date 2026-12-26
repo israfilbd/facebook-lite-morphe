@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file. If you are not using semantic release, then on every release regenerate this file by running \"./gradlew generatePatchesList\" and commit patches-list.json with patches-bundle.json",
-  "version": "1.6.15",
+  "version": "1.6.16",
   "patches": [
     {
       "name": "Clone install",
@@ -138,7 +138,7 @@
     },
     {
       "name": "Hide sponsored posts (v543)",
-      "description": "Hides sponsored posts in the news feed of Facebook Lite 543. Sponsored reels are not handled.",
+      "description": "Hides sponsored posts in the news feed of Facebook Lite 543, and hides or skips sponsored reels and reel video ads.",
       "default": true,
       "category": null,
       "compatiblePackages": [

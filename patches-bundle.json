@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-25T23:15:10",
-  "description": "## [1.6.15](https://github.com/israfilbd/facebook-lite-morphe/compare/v1.6.14...v1.6.15) (2026-12-25)\n\n### 🐛 Bug Fixes\n\n* hide sponsored posts on Facebook Lite 543 ([c31b78d](https://github.com/israfilbd/facebook-lite-morphe/commit/c31b78d81e20f7c9c3496d505f7bbe46f6f12e36))",
-  "download_url": "https://github.com/israfilbd/facebook-lite-morphe/releases/download/v1.6.15/patches-1.6.15.mpp",
+  "created_at": "2026-12-26T04:53:30",
+  "description": "## [1.6.16](https://github.com/israfilbd/facebook-lite-morphe/compare/v1.6.15...v1.6.16) (2026-12-26)\n\n### 🐛 Bug Fixes\n\n* Hide sponsored reels on 543 and align the short video seek bar ([09a1e34](https://github.com/israfilbd/facebook-lite-morphe/commit/09a1e3478bef6def5a31760d5c887d035acdf820))",
+  "download_url": "https://github.com/israfilbd/facebook-lite-morphe/releases/download/v1.6.16/patches-1.6.16.mpp",
   "signature_download_url": "",
-  "version": "1.6.15"
+  "version": "1.6.16"
 }
