@@ -450,3 +450,14 @@ Found statically from the 543 dex (2026-12-26). Not yet checked against a debug 
 - Debug logging writes `FEED` lines (tag `ads543`): each child of the feed with its group, height, label and texts.
 - Debug logging also writes `REELS` lines (tag `reels543`): one letter per item (`S` label, `V` video ad, `s` ignored,
   `.` organic, `?` no tree) and the texts of the reel on screen.
+
+### Log of 2026-12-26 10:58 (543, RMX1901)
+
+- Marking an ad unsnappable does not stop a swipe from landing on it: `X.11w.A04` looks at `A0N` only when a server
+  flag is on. The scan moves the pager on instead.
+- The old skip waited 1100ms without any change of the item count or tree, and ran once in the session.
+- Two ads can be next to each other, so the neighbour rule of 536 is not used.
+- The decode-time collapse never ran and was removed.
+- The 536 patch "Hide sponsored posts" and `extensions/hideads` were removed. `[s]` in older `REELS` lines was the
+  neighbour rule.
+

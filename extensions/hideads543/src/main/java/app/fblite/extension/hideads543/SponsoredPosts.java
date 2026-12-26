@@ -63,7 +63,6 @@ public final class SponsoredPosts {
         if (component == null || disabled) return;
         try {
             if (!resolved) resolve();
-            SponsoredReels.afterDecode(component);
             if ((Short) id.get(component) == FEED_CONTAINER_ID) {
                 hide(component);
                 return;
@@ -107,20 +106,6 @@ public final class SponsoredPosts {
     static boolean hasLabel(Object node) throws Exception {
         if (!resolved) resolve();
         return hasLabel(node, 0, new int[] {0});
-    }
-
-    /** The number of nodes of the tree, up to 400. */
-    static int size(Object node) throws Exception {
-        if (!resolved) resolve();
-        int[] count = {0};
-        count(node, 0, count);
-        return count[0];
-    }
-
-    private static void count(Object node, int depth, int[] count) throws Exception {
-        if (node == null || depth > 40 || count[0] >= 400) return;
-        count[0]++;
-        for (Object child : children(node)) count(child, depth + 1, count);
     }
 
     /** The texts of the tree, for the debug log. */

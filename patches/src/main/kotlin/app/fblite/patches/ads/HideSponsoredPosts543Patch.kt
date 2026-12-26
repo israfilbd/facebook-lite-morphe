@@ -10,14 +10,16 @@ import app.morphe.patcher.patch.bytecodePatch
 private const val EXTENSION_CLASS = "Lapp/fblite/extension/hideads543/HideSponsoredPostsPatch;"
 
 /**
- * The same method as [hideSponsoredPostsPatch], with the names of Facebook Lite 543, where the props
- * decoder is X.15H. Each version has its own extension, because a replacement class with a name of
- * the other version would replace an unrelated class and crash the app.
+ * Sponsored posts are inserted by the server into the feed's component tree, which is decoded by
+ * X.15H in the secondary dex of 543. The extension adds a class with the same name that delegates to the
+ * original and hides sponsored posts afterwards. This loads it at startup, before the secondary dex
+ * exists, so it takes precedence. A replacement named for another version would replace an unrelated
+ * class and crash the app, so the patch refuses other versions.
  */
 @Suppress("unused")
 val hideSponsoredPosts543Patch = bytecodePatch(
     name = "Hide sponsored posts (v543)",
-    description = "Hides sponsored posts in the news feed of Facebook Lite 543, and hides or skips sponsored reels " +
+    description = "Hides sponsored posts in the news feed of Facebook Lite 543, and skips sponsored reels " +
         "and reel video ads.",
     default = true
 ) {

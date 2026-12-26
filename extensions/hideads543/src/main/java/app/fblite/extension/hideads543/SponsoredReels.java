@@ -10,9 +10,9 @@ import android.util.Log;
 import android.view.View;
 import android.view.ViewGroup;
 
+import java.lang.ref.WeakReference;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
-import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.WeakHashMap;
@@ -22,14 +22,10 @@ import java.util.WeakHashMap;
  *
  * A reel is an ad when its component tree carries a "Sponsored" label (see {@link SponsoredPosts#isLabel}), or
  * when its video's tracking JSON names an "adid" ({@link AdVideos}, in any language). The server updates the list
- * by child index, so nothing is removed. An ad is handled twice over:
- * <ul>
- * <li>as its data is decoded ({@link #afterDecode}), it is flagged hidden with height 0;</li>
- * <li>a scan of the list every half second makes its item unsnappable, so a swipe goes past it, and moves the
- * pager one reel on when an ad is on screen all the same.</li>
- * </ul>
- * Marks are undone when a reel turns out not to be an ad, because the server rebinds items. A label detection next
- * to another one, or in a list where too many reels look sponsored, is ignored.
+ * by child index, so nothing is removed. An ad is marked unsnappable, and because a swipe can still stop on it
+ * (the app honours that mark only on some of its swipe paths), the pager is also moved on to the next reel that is
+ * not an ad as soon as one is at rest on screen. A reel is often filled in by the server only when it is near the
+ * screen, so an ad can show for a moment first.
  *
  * Names in 543.0.0.6.108 (536 name in brackets): pager X.11B [X.12u] with layout A05, snap A08, handler A09 and
  * ASs() true when horizontal [APY]; items in layout.A0D [A0E]; item X.10C [X.12L] with tree in A0B.A04
@@ -38,19 +34,23 @@ import java.util.WeakHashMap;
  */
 public final class SponsoredReels {
     private static final long SCAN_INTERVAL_MS = 500;
-    private static final long SETTLE_MS = 1100;
-    private static final long SETTLE_HIDDEN_MS = 250;
-    private static final int MAX_SPONSORED_PERCENT = 35;
-    private static final int MIN_ITEMS_FOR_SHARE = 8;
-    private static final int MAX_CLIMB = 12;
-    /** A reel this big has been filled in by the server; a smaller one may still be decoding. */
-    private static final int MIN_NODES_BOUND = 40;
+    /** While a Reels list is on screen. */
+    private static final long REELS_INTERVAL_MS = 120;
+    /** How long an ad has to rest on screen before it is skipped. */
+    private static final long SETTLE_MS = 200;
+    /** The same while the list still says it is scrolling, so that a finger resting on it is left alone. */
+    private static final long SETTLE_SCROLLING_MS = 1200;
+    private static final long SKIP_GAP_MS = 500;
+    private static final long RETRY_MS = 900;
+    private static final int MAX_TRIES = 3;
+    /** Reels looked at around the one on screen. */
+    private static final int BEHIND = 3;
+    private static final int AHEAD = 8;
+    private static final long LABEL_CACHE_MS = 600;
     private static final Handler MAIN = new Handler(Looper.getMainLooper());
 
-    /** Containers that hold the reels of a Reels list, learned by the scan. */
-    private static final Map<Object, Boolean> LISTS = Collections.synchronizedMap(new WeakHashMap<Object, Boolean>());
-    /** Collapsed reel -> {hidden, height, stops} before. */
-    private static final Map<Object, Object[]> COLLAPSED = Collections.synchronizedMap(new WeakHashMap<Object, Object[]>());
+    /** Reel tree -> {has a sponsored label, when it was looked at}. */
+    private static final Map<Object, Object[]> LABELS = new WeakHashMap<>();
     private static final Map<Object, Boolean> ORIGINAL_SNAPPABLE = new WeakHashMap<>();
     private static final Map<Object, Boolean> ORIGINAL_STOPS = new WeakHashMap<>();
 
@@ -58,19 +58,22 @@ public final class SponsoredReels {
     private static boolean resolved;
     private static boolean disabled;
     private static int failures;
-    private static int decodeFailures;
 
     private static Class<?> pagerClass, itemClass, renderClass, componentClass;
     private static Method horizontal, positionOf;
-    private static Field fLayout, fSnap, fHandler, fMode, fItems, fRender, fSnappable, fTree;
-    private static Field fParent, fHeight, fHidden, fStops;
+    private static Field fLayout, fSnap, fHandler, fMode, fItems, fRender, fSnappable, fTree, fStops;
 
+    private static WeakReference<View> reelsPager = new WeakReference<>(null);
     private static int lastShown = -1;
-    private static int previousShown = -1;
-    private static int lastCount = -1;
-    private static Object lastTree;
-    private static long lastChange;
+    private static int lastTop;
+    /** The last reel on screen that was not an ad: it tells which way the user is going. */
+    private static int lastOrganic = -1;
+    private static long restingSince;
+    private static long shownSince;
+    private static long lastFind;
     private static long lastSkip;
+    private static int tries;
+    private static String lastWait = "";
     private static String lastSummary = "";
 
     private SponsoredReels() {
@@ -121,35 +124,53 @@ public final class SponsoredReels {
         public void run() {
             Activity activity = front;
             if (activity == null || disabled) return;
+            long next = SCAN_INTERVAL_MS;
             try {
                 if (AdLog.setting("reels_hide_ads", true)) {
                     if (!resolved) resolve();
-                    scan(activity.getWindow().getDecorView());
+                    View pager = reelsPager.get();
+                    long now = SystemClock.uptimeMillis();
+                    // Looked for again now and then, since another Reels screen may have opened on top.
+                    if (pager == null || !pager.isShown() || now - lastFind >= SCAN_INTERVAL_MS) {
+                        lastFind = now;
+                        pager = find(activity.getWindow().getDecorView());
+                        if (pager != reelsPager.get()) {
+                            reelsPager = new WeakReference<>(pager);
+                            lastShown = -1;
+                            lastOrganic = -1;
+                        }
+                    }
+                    if (pager != null) {
+                        next = REELS_INTERVAL_MS;
+                        handle((ViewGroup) pager);
+                    }
                 }
                 failures = 0;
             } catch (Throwable t) {
                 // A list changing under the scan is normal; only repeated failures switch this off.
                 failures++;
-                AdLog.log("reels543", "Reels scan failed (" + failures + "/5)", t);
-                if (failures >= 5) {
+                AdLog.log("reels543", "Reels scan failed (" + failures + "/10)", t);
+                if (failures >= 10) {
                     disabled = true;
                     Log.e(OriginalClass.TAG, "Skipping sponsored reels failed, turning it off", t);
                 }
             }
-            MAIN.postDelayed(this, SCAN_INTERVAL_MS);
+            MAIN.postDelayed(this, next);
         }
     };
 
-    private static void scan(View view) throws Exception {
-        if (view.getVisibility() != View.VISIBLE) return;
-        if (pagerClass.isInstance(view)) {
-            if (isReels(view)) handle((ViewGroup) view);
-            return;
-        }
+    private static View find(View view) throws Exception {
+        if (view.getVisibility() != View.VISIBLE) return null;
+        if (pagerClass.isInstance(view)) return isReels(view) ? view : null;
         if (view instanceof ViewGroup) {
             ViewGroup group = (ViewGroup) view;
-            for (int i = 0; i < group.getChildCount(); i++) scan(group.getChildAt(i));
+            // Topmost first.
+            for (int i = group.getChildCount() - 1; i >= 0; i--) {
+                View found = find(group.getChildAt(i));
+                if (found != null) return found;
+            }
         }
+        return null;
     }
 
     /** Vertical and snapping one item at a time. The feed's lists do not snap. */
@@ -165,56 +186,68 @@ public final class SponsoredReels {
         if (!(list instanceof List)) return;
         List<?> items = (List<?>) list;
         int count = items.size();
-        Object[] item = new Object[count];
-        Object[] tree = new Object[count];
-        for (int i = 0; i < count; i++) {
-            item[i] = items.get(i);
-            if (!itemClass.isInstance(item[i])) continue;
-            Object render = fRender.get(item[i]);
-            if (renderClass.isInstance(render)) tree[i] = fTree.get(render);
-            if (!componentClass.isInstance(tree[i])) tree[i] = null;
-        }
 
-        // The video on each item view says whether it is an ad; the item on screen is the most visible view.
+        // The item on screen is the most visible view.
+        View[] views = new View[pager.getChildCount()];
+        int[] positions = new int[views.length];
         int shown = -1;
+        View shownView = null;
         int bestVisible = 0;
-        for (int i = 0; i < pager.getChildCount(); i++) {
-            View child = pager.getChildAt(i);
-            int position = (Integer) positionOf.invoke(null, child);
-            if (position < 0 || position >= count) continue;
-            if (tree[position] != null) AdVideos.check(child, tree[position]);
-            int visible = Math.min(child.getBottom(), pager.getHeight()) - Math.max(child.getTop(), 0);
+        for (int i = 0; i < views.length; i++) {
+            views[i] = pager.getChildAt(i);
+            positions[i] = (Integer) positionOf.invoke(null, views[i]);
+            if (positions[i] < 0 || positions[i] >= count) continue;
+            int visible = Math.min(views[i].getBottom(), pager.getHeight()) - Math.max(views[i].getTop(), 0);
             if (visible > bestVisible && visible >= pager.getHeight() * 0.55f) {
                 bestVisible = visible;
-                shown = position;
+                shown = positions[i];
+                shownView = views[i];
             }
         }
+        if (shown < 0) {
+            restingSince = SystemClock.uptimeMillis();
+            return;
+        }
 
-        boolean[] video = new boolean[count];
-        boolean[] label = new boolean[count];
-        int detected = 0;
-        for (int i = 0; i < count; i++) {
+        int from = Math.max(0, shown - BEHIND);
+        int to = Math.min(count, shown + AHEAD + 1);
+        Object[] item = new Object[to - from];
+        Object[] tree = new Object[to - from];
+        for (int i = from; i < to; i++) {
+            Object value = items.get(i);
+            if (!itemClass.isInstance(value)) continue;
+            item[i - from] = value;
+            Object render = fRender.get(value);
+            Object root = renderClass.isInstance(render) ? fTree.get(render) : null;
+            if (componentClass.isInstance(root)) tree[i - from] = root;
+        }
+        // The video on an item view says whether it is an ad. The list holds the next view before it is on screen.
+        for (int i = 0; i < views.length; i++) {
+            int p = positions[i];
+            if (p >= from && p < to && tree[p - from] != null) AdVideos.check(views[i], tree[p - from]);
+        }
+
+        long now = SystemClock.uptimeMillis();
+        boolean[] video = new boolean[to - from];
+        boolean[] label = new boolean[to - from];
+        int reels = 0;
+        int labelled = 0;
+        for (int i = 0; i < to - from; i++) {
             if (tree[i] == null) continue;
+            reels++;
             video[i] = AdVideos.isAd(tree[i]);
-            label[i] = !video[i] && SponsoredPosts.hasLabel(tree[i]);
-            if (video[i] || label[i]) detected++;
+            label[i] = labelled(tree[i], i + from == shown, now);
+            if (label[i]) labelled++;
         }
-        boolean unreliable = count >= MIN_ITEMS_FOR_SHARE && detected * 100 / count > MAX_SPONSORED_PERCENT;
-        boolean[] ad = new boolean[count];
-        for (int i = 0; i < count; i++) {
-            ad[i] = video[i] || (label[i] && !unreliable && !(i > 0 && label[i - 1]) && !(i < count - 1 && label[i + 1]));
-        }
-
-        for (int i = 0; i < count; i++) {
-            if (item[i] == null || tree[i] == null) continue;
-            Object parent = fParent.get(tree[i]);
-            if (parent != null) LISTS.put(parent, Boolean.TRUE);
+        // Every reel around here looking sponsored means the label rule is wrong for this list.
+        boolean unreliable = reels >= 5 && labelled == reels;
+        boolean[] ad = new boolean[to - from];
+        for (int i = 0; i < to - from; i++) {
+            ad[i] = video[i] || (label[i] && !unreliable);
+            if (tree[i] == null) continue;
             if (ad[i]) {
-                if (!ORIGINAL_SNAPPABLE.containsKey(item[i])) {
-                    // An item built from a collapsed reel is already unsnappable.
-                    ORIGINAL_SNAPPABLE.put(item[i], COLLAPSED.containsKey(tree[i]) ? stopsBefore(tree[i]) : fSnappable.getBoolean(item[i]));
-                }
-                if (!ORIGINAL_STOPS.containsKey(tree[i])) ORIGINAL_STOPS.put(tree[i], stopsBefore(tree[i]));
+                if (!ORIGINAL_SNAPPABLE.containsKey(item[i])) ORIGINAL_SNAPPABLE.put(item[i], fSnappable.getBoolean(item[i]));
+                if (!ORIGINAL_STOPS.containsKey(tree[i])) ORIGINAL_STOPS.put(tree[i], fStops.getBoolean(tree[i]));
                 fSnappable.setBoolean(item[i], false);
                 fStops.setBoolean(tree[i], false);
             } else {
@@ -224,31 +257,72 @@ public final class SponsoredReels {
                 if (stops != null) fStops.setBoolean(tree[i], stops);
             }
         }
+        if (AdLog.enabled()) summarize(count, from, tree, ad, video, shown);
 
-        long now = SystemClock.uptimeMillis();
-        if (AdLog.enabled()) summarize(tree, ad, video, label, shown);
-
-        Object shownTree = shown >= 0 ? tree[shown] : null;
-        if (count != lastCount || shownTree != lastTree || scrollState(pager) != 0) lastChange = now;
+        // At rest: the same item at the same place, and centred. The reel's content may keep changing.
+        int top = shownView.getTop();
+        boolean centred = Math.abs(top + shownView.getHeight() / 2 - pager.getHeight() / 2) <= pager.getHeight() / 10;
         if (shown != lastShown) {
-            previousShown = lastShown;
-            lastChange = now;
+            tries = 0;
+            shownSince = now;
         }
-        lastCount = count;
-        lastTree = shownTree;
+        if (shown != lastShown || top != lastTop || !centred) restingSince = now;
         lastShown = shown;
+        lastTop = top;
 
-        // Act only when an ad is on screen and nothing has moved for a while, and only by one reel.
-        if (shown < 0 || !ad[shown]) return;
-        long settle = shownTree != null && COLLAPSED.containsKey(shownTree) ? SETTLE_HIDDEN_MS : SETTLE_MS;
-        if (now - lastChange < settle || now - lastSkip <= 900) return;
-        int target = shown + (previousShown >= 0 && previousShown > shown ? -1 : 1);
-        if (target < 0 || target >= count || ad[target] || item[target] == null || !fSnappable.getBoolean(item[target])) return;
+        if (!ad[shown - from]) {
+            if (tree[shown - from] != null) lastOrganic = shown;
+            lastWait = "";
+            return;
+        }
+        long resting = now - restingSince;
+        int scrolling = scrollState(pager);
+        if (resting < (scrolling == 0 ? SETTLE_MS : SETTLE_SCROLLING_MS)) {
+            if (now - shownSince > 2000) waiting(shown, centred ? "not at rest" : "not centred");
+            return;
+        }
+        if (now - lastSkip < (tries == 0 ? SKIP_GAP_MS : RETRY_MS)) return;
+        if (tries >= MAX_TRIES) {
+            waiting(shown, "still on it after " + MAX_TRIES + " tries");
+            return;
+        }
+        // Onwards, or back when the user came from the reel below.
+        int step = lastOrganic > shown && lastOrganic <= shown + BEHIND ? -1 : 1;
+        int target = next(tree, ad, from, shown, step);
+        if (target < 0) target = next(tree, ad, from, shown, -step);
         Object handler = fHandler.get(pager);
-        if (handler == null) return;
-        AdLog.log("reels543", "SKIP sponsored reel " + shown + " -> " + target + " of " + count);
+        if (target < 0 || handler == null) {
+            waiting(shown, target < 0 ? "no other reel loaded" : "no scroll handler");
+            return;
+        }
+        AdLog.log("reels543", "SKIP sponsored reel " + shown + " -> " + target + " of " + count
+                + " scrollState=" + scrolling + " try=" + (tries + 1));
         handler.getClass().getMethod("A05", int.class).invoke(handler, target);
         lastSkip = now;
+        tries++;
+    }
+
+    /** The nearest reel in this direction that is not an ad, or -1. */
+    private static int next(Object[] tree, boolean[] ad, int from, int shown, int step) {
+        for (int i = shown + step - from; i >= 0 && i < tree.length; i += step) {
+            if (tree[i] != null && !ad[i]) return i + from;
+        }
+        return -1;
+    }
+
+    private static boolean labelled(Object tree, boolean fresh, long now) throws Exception {
+        Object[] cached = LABELS.get(tree);
+        if (!fresh && cached != null && now - (Long) cached[1] < LABEL_CACHE_MS) return (Boolean) cached[0];
+        boolean result = SponsoredPosts.hasLabel(tree);
+        LABELS.put(tree, new Object[] {result, now});
+        return result;
+    }
+
+    private static void waiting(int shown, String reason) {
+        String line = "WAIT ad on screen at " + shown + ": " + reason;
+        if (line.equals(lastWait)) return;
+        lastWait = line;
+        AdLog.log("reels543", line);
     }
 
     private static int scrollState(View pager) {
@@ -259,79 +333,17 @@ public final class SponsoredReels {
         }
     }
 
-    private static boolean stopsBefore(Object tree) throws Exception {
-        Object[] original = COLLAPSED.get(tree);
-        return original != null ? (Boolean) original[2] : fStops.getBoolean(tree);
-    }
-
-    // ------------------------------------------------------------------------------------ decode time
-
-    /** Called after the app decoded a component: collapses sponsored reels before the pager lays them out. */
-    static void afterDecode(Object component) {
-        if (component == null || disabled || LISTS.isEmpty() || decodeFailures >= 25) return;
-        try {
-            if (!resolved || !AdLog.setting("reels_hide_ads", true)) return;
-            Object child = null;
-            Object node = component;
-            for (int i = 0; i <= MAX_CLIMB && node != null; i++) {
-                if (LISTS.containsKey(node)) {
-                    Object[] reels = SponsoredPosts.children(node);
-                    for (int j = 0; j < reels.length; j++) {
-                        if (child == null || reels[j] == child) evaluate(reels, j);
-                    }
-                    break;
-                }
-                child = node;
-                node = fParent.get(node);
-            }
-            decodeFailures = 0;
-        } catch (Throwable t) {
-            decodeFailures++;
-            AdLog.log("reels543", "Decode filter failed (" + decodeFailures + "/25)", t);
-        }
-    }
-
-    private static void evaluate(Object[] reels, int i) throws Exception {
-        Object reel = reels[i];
-        if (!componentClass.isInstance(reel)) return;
-        boolean ad = AdVideos.isAd(reel);
-        if (!ad && SponsoredPosts.hasLabel(reel)) {
-            ad = !(i > 0 && SponsoredPosts.hasLabel(reels[i - 1]))
-                    && !(i < reels.length - 1 && SponsoredPosts.hasLabel(reels[i + 1]));
-        }
-        if (ad) {
-            synchronized (COLLAPSED) {
-                if (!COLLAPSED.containsKey(reel)) {
-                    COLLAPSED.put(reel, new Object[] {fHidden.getBoolean(reel), fHeight.getInt(reel), fStops.getBoolean(reel)});
-                    AdLog.log("reels543", "HIDE sponsored reel " + i + " of " + reels.length + " at decode");
-                }
-            }
-            fHidden.setBoolean(reel, true);
-            fHeight.setInt(reel, 0);
-            fStops.setBoolean(reel, false);
-        } else if (COLLAPSED.containsKey(reel) && SponsoredPosts.size(reel) >= MIN_NODES_BOUND) {
-            Object[] original = COLLAPSED.remove(reel);
-            if (original == null) return;
-            if (fHidden.getBoolean(reel) && fHeight.getInt(reel) == 0) {
-                fHidden.setBoolean(reel, (Boolean) original[0]);
-                fHeight.setInt(reel, (Integer) original[1]);
-            }
-            fStops.setBoolean(reel, (Boolean) original[2]);
-        }
-    }
-
-    // ------------------------------------------------------------------------------------ debug, setup
-
-    /** Debug log (Morphe settings, Debug logging): the list, and the texts of the reel on screen. */
-    private static void summarize(Object[] tree, boolean[] ad, boolean[] video, boolean[] label, int shown) {
+    /** Debug log (Morphe settings, Debug logging): the reels around the one on screen, and its texts. */
+    private static void summarize(int count, int from, Object[] tree, boolean[] ad, boolean[] video, int shown) {
         try {
             StringBuilder flags = new StringBuilder();
             for (int i = 0; i < tree.length; i++) {
-                flags.append(tree[i] == null ? '?' : ad[i] ? (video[i] ? 'V' : 'S') : label[i] ? 's' : '.');
+                if (i + from == shown) flags.append('>');
+                flags.append(tree[i] == null ? '?' : ad[i] ? (video[i] ? 'V' : 'S') : '.');
             }
-            String line = "REELS items=" + tree.length + " shown=" + shown + " " + flags;
-            if (shown >= 0 && tree[shown] != null) {
-                line += "\n    on screen: " + AdLog.cut(SponsoredPosts.describe(tree[shown]), 600);
+            String line = "REELS items=" + count + " shown=" + shown + " from=" + from + " " + flags;
+            if (tree[shown - from] != null) {
+                line += "\n    on screen: " + AdLog.cut(SponsoredPosts.describe(tree[shown - from]), 600);
             }
             if (line.equals(lastSummary)) return;
             lastSummary = line;
@@ -356,9 +368,6 @@ public final class SponsoredReels {
         fRender = declared(itemClass, "A0B");
         fSnappable = declared(itemClass, "A0N");
         fTree = declared(renderClass, "A04");
-        fParent = declared(componentClass, "A1A");
-        fHeight = declared(componentClass, "A0k");
-        fHidden = declared(componentClass, "A2g");
         fStops = declared(componentClass, "A34");
         resolved = true;
     }
