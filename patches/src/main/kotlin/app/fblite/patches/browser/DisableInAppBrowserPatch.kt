@@ -1,6 +1,6 @@
 package app.fblite.patches.browser
 
-import app.fblite.patches.shared.Constants.COMPATIBILITY_FACEBOOK_LITE_WITH_543
+import app.fblite.patches.shared.Constants.COMPATIBILITY_FACEBOOK_LITE_WITH_544
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.resourcePatch
 import org.w3c.dom.Element
@@ -22,7 +22,7 @@ val disableInAppBrowserPatch = resourcePatch(
     description = "Opens links in the phone's default browser instead of Facebook Lite's built-in browser.",
     default = true
 ) {
-    compatibleWith(COMPATIBILITY_FACEBOOK_LITE_WITH_543)
+    compatibleWith(COMPATIBILITY_FACEBOOK_LITE_WITH_544)
 
     execute {
         document("AndroidManifest.xml").use { document ->

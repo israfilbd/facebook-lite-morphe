@@ -1,4 +1,4 @@
-package app.fblite.extension.hideads543;
+package app.fblite.extension.hideads544;
 
 import android.app.Activity;
 import android.app.Application;
@@ -18,7 +18,7 @@ import java.util.Map;
 import java.util.WeakHashMap;
 
 /**
- * Sponsored reels and reel video ads of Facebook Lite 543.0.0.6.108.
+ * Sponsored reels and reel video ads of Facebook Lite 544.0.0.11.106.
  *
  * A reel is an ad when its component tree carries a "Sponsored" label (see {@link SponsoredPosts#isLabel}), or
  * when its video's tracking JSON names an "adid" ({@link AdVideos}, in any language). The server updates the list
@@ -27,10 +27,10 @@ import java.util.WeakHashMap;
  * not an ad as soon as one is at rest on screen. A reel is often filled in by the server only when it is near the
  * screen, so an ad can show for a moment first.
  *
- * Names in 543.0.0.6.108 (536 name in brackets): pager X.11B [X.12u] with layout A05, snap A08, handler A09 and
- * ASs() true when horizontal [APY]; items in layout.A0D [A0E]; item X.10C [X.12L] with tree in A0B.A04
- * [A0C.A04] and A0N false when a swipe skips it [A0O]; component flag X.0hV.A34 [X.0hd.A31]; child position
- * X.0zc.A02(View); handler X.11w.A05(int) scrolls to an item [A04].
+ * Names in 544.0.0.11.106 (536 name in brackets): pager X.10O [X.12u] with layout A05, snap A08, handler A09 and
+ * ASw() true when horizontal [APY]; items in layout.A0D [A0E]; item X.0zQ [X.12L] with tree in A0B.A04
+ * [A0C.A04] and A0N false when a swipe skips it [A0O]; component flag X.0hc.A34 [X.0hd.A31]; child position
+ * X.0yq.A02(View); handler X.119.A05(int) scrolls to an item [A04].
  */
 public final class SponsoredReels {
     private static final long SCAN_INTERVAL_MS = 500;
@@ -149,7 +149,7 @@ public final class SponsoredReels {
             } catch (Throwable t) {
                 // A list changing under the scan is normal; only repeated failures switch this off.
                 failures++;
-                AdLog.log("reels543", "Reels scan failed (" + failures + "/10)", t);
+                AdLog.log("reels544", "Reels scan failed (" + failures + "/10)", t);
                 if (failures >= 10) {
                     disabled = true;
                     Log.e(OriginalClass.TAG, "Skipping sponsored reels failed, turning it off", t);
@@ -295,7 +295,7 @@ public final class SponsoredReels {
             waiting(shown, target < 0 ? "no other reel loaded" : "no scroll handler");
             return;
         }
-        AdLog.log("reels543", "SKIP sponsored reel " + shown + " -> " + target + " of " + count
+        AdLog.log("reels544", "SKIP sponsored reel " + shown + " -> " + target + " of " + count
                 + " scrollState=" + scrolling + " try=" + (tries + 1));
         handler.getClass().getMethod("A05", int.class).invoke(handler, target);
         lastSkip = now;
@@ -322,7 +322,7 @@ public final class SponsoredReels {
         String line = "WAIT ad on screen at " + shown + ": " + reason;
         if (line.equals(lastWait)) return;
         lastWait = line;
-        AdLog.log("reels543", line);
+        AdLog.log("reels544", line);
     }
 
     private static int scrollState(View pager) {
@@ -347,23 +347,23 @@ public final class SponsoredReels {
             }
             if (line.equals(lastSummary)) return;
             lastSummary = line;
-            AdLog.log("reels543", line);
+            AdLog.log("reels544", line);
         } catch (Throwable ignored) {
         }
     }
 
     private static synchronized void resolve() throws Exception {
         ClassLoader app = SponsoredReels.class.getClassLoader();
-        pagerClass = Class.forName("X.11B", false, app);
-        itemClass = Class.forName("X.10C", false, app);
-        renderClass = Class.forName("X.106", false, app);
-        componentClass = Class.forName("X.0hV", false, app);
-        horizontal = pagerClass.getMethod("ASs");
-        positionOf = Class.forName("X.0zc", false, app).getMethod("A02", View.class);
+        pagerClass = Class.forName("X.10O", false, app);
+        itemClass = Class.forName("X.0zQ", false, app);
+        renderClass = Class.forName("X.0zK", false, app);
+        componentClass = Class.forName("X.0hc", false, app);
+        horizontal = pagerClass.getMethod("ASw");
+        positionOf = Class.forName("X.0yq", false, app).getMethod("A02", View.class);
         fLayout = declared(pagerClass, "A05");
         fSnap = declared(pagerClass, "A08");
         fHandler = declared(pagerClass, "A09");
-        fMode = declared(Class.forName("X.0zb", false, app), "A02");
+        fMode = declared(Class.forName("X.0yp", false, app), "A02");
         fItems = declared(Class.forName("com.facebook.lite.components.scroll.AbsoluteLayoutManager", false, app), "A0D");
         fRender = declared(itemClass, "A0B");
         fSnappable = declared(itemClass, "A0N");

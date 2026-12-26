@@ -1,4 +1,4 @@
-package app.fblite.extension.hideads543;
+package app.fblite.extension.hideads544;
 
 import android.content.Context;
 import android.os.SystemClock;

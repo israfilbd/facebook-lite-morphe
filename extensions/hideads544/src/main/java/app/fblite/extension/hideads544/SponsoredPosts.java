@@ -1,4 +1,4 @@
-package app.fblite.extension.hideads543;
+package app.fblite.extension.hideads544;
 
 import android.util.Log;
 
@@ -15,7 +15,7 @@ import java.util.Set;
 import java.util.regex.Pattern;
 
 /**
- * Hides sponsored posts in the news feed of Facebook Lite 543.0.0.6.108.
+ * Hides sponsored posts in the news feed of Facebook Lite 544.0.0.11.106.
  *
  * The feed is the container with component id 30001. A post is a run of its children that share a group
  * id. When a child carries a "Sponsored" label, every child of its group is marked hidden and gets height 0.
@@ -23,9 +23,9 @@ import java.util.regex.Pattern;
  *
  * Unlike the 536 rule this one reads the label text, so it works for the languages in {@link #LABELS}.
  *
- * Names in 543.0.0.6.108 (536 name in brackets): component base X.0hV [X.0hd] with id A1e [A1c], group
- * A0x [A0w], height A0k [A0j], hidden A2g [A2e], parent A1A [A19]; list container X.0hk with children in
- * A0S or A04; text component X.0i7 with its text in AJg() [AHV()].
+ * Names in 544.0.0.11.106 (536 name in brackets): component base X.0hc [X.0hd] with id A1e [A1c], group
+ * A0x [A0w], height A0k [A0j], hidden A2g [A2e], parent A1A [A19]; list container X.0hl with children in
+ * A0S or A04; text component X.0i6 with its text in AJh() [AHV()].
  */
 public final class SponsoredPosts {
     private static final int FEED_CONTAINER_ID = 30001;
@@ -72,7 +72,7 @@ public final class SponsoredPosts {
         } catch (Throwable t) {
             disabled = true;
             Log.e(OriginalClass.TAG, "Hiding sponsored posts failed, turning it off", t);
-            AdLog.log("ads543", "Hiding sponsored posts failed, turning it off", t);
+            AdLog.log("ads544", "Hiding sponsored posts failed, turning it off", t);
         }
     }
 
@@ -177,7 +177,7 @@ public final class SponsoredPosts {
             String line = sb.toString();
             if (line.equals(lastSummary)) return;
             lastSummary = line;
-            AdLog.log("ads543", line);
+            AdLog.log("ads544", line);
         } catch (Throwable ignored) {
         }
     }
@@ -194,17 +194,17 @@ public final class SponsoredPosts {
 
     private static synchronized void resolve() throws Exception {
         ClassLoader app = SponsoredPosts.class.getClassLoader();
-        Class<?> component = Class.forName("X.0hV", false, app);
+        Class<?> component = Class.forName("X.0hc", false, app);
         id = declared(component, "A1e");
         group = declared(component, "A0x");
         height = declared(component, "A0k");
         hidden = declared(component, "A2g");
         parent = declared(component, "A1A");
-        listClass = Class.forName("X.0hk", false, app);
+        listClass = Class.forName("X.0hl", false, app);
         childList = declared(listClass, "A04");
-        pendingChildren = declared(Class.forName("X.0hc", false, app), "A0S");
-        textClass = Class.forName("X.0i7", false, app);
-        text = textClass.getMethod("AJg");
+        pendingChildren = declared(Class.forName("X.0hf", false, app), "A0S");
+        textClass = Class.forName("X.0i6", false, app);
+        text = textClass.getMethod("AJh");
         resolved = true;
     }
 

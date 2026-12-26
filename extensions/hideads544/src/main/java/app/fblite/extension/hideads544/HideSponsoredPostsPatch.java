@@ -1,4 +1,4 @@
-package app.fblite.extension.hideads543;
+package app.fblite.extension.hideads544;
 
 import android.app.Application;
 import android.content.Context;
@@ -20,14 +20,14 @@ public final class HideSponsoredPostsPatch {
     }
 
     /**
-     * Loads the replacement X.15H before the app's secondary dex exists, so that every later reference
+     * Loads the replacement X.155 before the app's secondary dex exists, so that every later reference
      * to the class resolves to it.
      */
     public static void loadDecoder(Context context) {
         try {
             AdLog.init(context);
             OriginalClass.dataDir = context.getApplicationInfo().dataDir;
-            Class.forName("X.15H", false, HideSponsoredPostsPatch.class.getClassLoader());
+            Class.forName("X.155", false, HideSponsoredPostsPatch.class.getClassLoader());
         } catch (Throwable t) {
             Log.e(OriginalClass.TAG, "Could not load the replacement decoder", t);
         }

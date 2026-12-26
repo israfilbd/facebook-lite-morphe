@@ -1,4 +1,4 @@
-package app.fblite.extension.hideads543;
+package app.fblite.extension.hideads544;
 
 import android.view.View;
 import android.view.ViewGroup;
@@ -57,14 +57,14 @@ final class AdVideos {
             synchronized (AdVideos.class) {
                 // The server rebinds items, so a tree can get an organic video later.
                 if (ad) {
-                    if (AD_TREES.put(tree, Boolean.TRUE) == null) AdLog.log("reels543", "AD VIDEO found");
+                    if (AD_TREES.put(tree, Boolean.TRUE) == null) AdLog.log("reels544", "AD VIDEO found");
                 } else {
                     AD_TREES.remove(tree);
                 }
             }
         } catch (Throwable t) {
             failed = true;
-            AdLog.log("reels543", "Looking for ad videos failed, turning it off", t);
+            AdLog.log("reels544", "Looking for ad videos failed, turning it off", t);
         }
     }
 

@@ -1,7 +1,7 @@
 package app.fblite.patches.settings
 
 import app.fblite.patches.font.AttachBaseContextFingerprint
-import app.fblite.patches.shared.Constants.COMPATIBILITY_FACEBOOK_LITE_WITH_543
+import app.fblite.patches.shared.Constants.COMPATIBILITY_FACEBOOK_LITE_WITH_544
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
@@ -91,7 +91,7 @@ val morpheSettingsPatch = bytecodePatch(
     description = "Long Press On Apps's Icon To See The Option. Adds a settings screen to the app icon's long-press menu, with a font size slider.",
     default = true
 ) {
-    compatibleWith(COMPATIBILITY_FACEBOOK_LITE_WITH_543)
+    compatibleWith(COMPATIBILITY_FACEBOOK_LITE_WITH_544)
 
     dependsOn(settingsActivityPatch)
 

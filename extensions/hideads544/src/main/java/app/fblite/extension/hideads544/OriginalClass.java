@@ -1,4 +1,4 @@
-package app.fblite.extension.hideads543;
+package app.fblite.extension.hideads544;
 
 import android.util.Log;
 
@@ -15,7 +15,7 @@ import dalvik.system.PathClassLoader;
  * the app's class loader.
  */
 final class OriginalClass {
-    static final String TAG = "FbLiteHideAds543";
+    static final String TAG = "FbLiteHideAds544";
 
     static String dataDir;
 
@@ -45,7 +45,7 @@ final class OriginalClass {
 
     /** The app's class loader class, its static instance field and its dex file array field, */
     private static final String[][] APP_LOADERS = {
-            {"X.08S", "A08", "A01"},
+            {"X.083", "A08", "A01"},
     };
 
     /** Secondary dex files the app has loaded, then any others in its dex directory. */
@@ -53,7 +53,7 @@ final class OriginalClass {
         Set<String> paths = new LinkedHashSet<>();
         try {
             // The app's class loader, its static instance and its dex files (null slots included), by version:
-            // 543.0.0.6.108: X.08S, A08, A01.
+            // 544.0.0.11.106: X.083, A08, A01.
             for (String[] names : APP_LOADERS) {
                 Class<?> loaderClass;
                 try {

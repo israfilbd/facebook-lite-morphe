@@ -1,8 +1,8 @@
 # facebook-lite-morphe
 
-Morphe patches for Facebook Lite (`com.facebook.lite`, `536.0.0.11.107` and `543.0.0.6.108`).
+Morphe patches for Facebook Lite (`com.facebook.lite`, `536.0.0.11.107` and `544.0.0.11.106`).
 
-Hide sponsored posts (v543) is for `543.0.0.6.108` only. Disable in-app browser, Install beside Meta's apps,
+Hide sponsored posts is for `544.0.0.11.106` only. Disable in-app browser, Install beside Meta's apps,
 Morphe settings and Use system font apply to both versions. The other patches are for 536.
 
 - [Add to Morphe](https://morphe.software/add-source?github=ngkbthg/facebook-lite-morphe)
@@ -18,7 +18,7 @@ Morphe settings and Use system font apply to both versions. The other patches ar
 - [Clone install](patches/src/main/kotlin/app/fblite/patches/coexist/ClonePatch.kt)
 - [Disable in-app browser](patches/src/main/kotlin/app/fblite/patches/browser/DisableInAppBrowserPatch.kt)
 - [Double tap to seek](patches/src/main/kotlin/app/fblite/patches/video/VideoFeaturePatches.kt)
-- [Hide sponsored posts (v543)](patches/src/main/kotlin/app/fblite/patches/ads/HideSponsoredPosts543Patch.kt)
+- [Hide sponsored posts](patches/src/main/kotlin/app/fblite/patches/ads/HideSponsoredPosts544Patch.kt)
 - [Install beside Meta's apps](patches/src/main/kotlin/app/fblite/patches/coexist/InstallBesideMetaAppsPatch.kt)
 - [Morphe settings](patches/src/main/kotlin/app/fblite/patches/settings/MorpheSettingsPatch.kt)
 - [Open profile when no reels](patches/src/main/kotlin/app/fblite/patches/video/VideoFeaturePatches.kt)

@@ -4,7 +4,7 @@ plugins {
 }
 
 android {
-    namespace = "app.fblite.extension.hideads543.stub"
+    namespace = "app.fblite.extension.hideads544.stub"
     compileSdk = 36
 
     defaultConfig {

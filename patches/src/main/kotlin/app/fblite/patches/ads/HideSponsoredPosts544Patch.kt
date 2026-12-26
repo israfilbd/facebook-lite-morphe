@@ -2,36 +2,36 @@ package app.fblite.patches.ads
 
 import app.fblite.patches.font.AttachBaseContextFingerprint
 import app.fblite.patches.settings.morpheSettingsPatch
-import app.fblite.patches.shared.Constants.COMPATIBILITY_FACEBOOK_LITE_543
-import app.fblite.patches.shared.Constants.requireFacebookLite543
+import app.fblite.patches.shared.Constants.COMPATIBILITY_FACEBOOK_LITE_544
+import app.fblite.patches.shared.Constants.requireFacebookLite544
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.bytecodePatch
 
-private const val EXTENSION_CLASS = "Lapp/fblite/extension/hideads543/HideSponsoredPostsPatch;"
+private const val EXTENSION_CLASS = "Lapp/fblite/extension/hideads544/HideSponsoredPostsPatch;"
 
 /**
  * Sponsored posts are inserted by the server into the feed's component tree, which is decoded by
- * X.15H in the secondary dex of 543. The extension adds a class with the same name that delegates to the
+ * X.155 in the secondary dex of 544. The extension adds a class with the same name that delegates to the
  * original and hides sponsored posts afterwards. This loads it at startup, before the secondary dex
  * exists, so it takes precedence. A replacement named for another version would replace an unrelated
  * class and crash the app, so the patch refuses other versions.
  */
 @Suppress("unused")
-val hideSponsoredPosts543Patch = bytecodePatch(
-    name = "Hide sponsored posts (v543)",
-    description = "Hides sponsored posts in the news feed of Facebook Lite 543, and skips sponsored reels " +
+val hideSponsoredPosts544Patch = bytecodePatch(
+    name = "Hide sponsored posts",
+    description = "Hides sponsored posts in the news feed of Facebook Lite 544, and skips sponsored reels " +
         "and reel video ads.",
     default = true
 ) {
-    compatibleWith(COMPATIBILITY_FACEBOOK_LITE_543)
+    compatibleWith(COMPATIBILITY_FACEBOOK_LITE_544)
 
     // The settings screen holds the debug log switch and the "Hide sponsored reels" switch this patch reads.
     dependsOn(morpheSettingsPatch)
 
-    extendWith("extensions/hideads543.mpe")
+    extendWith("extensions/hideads544.mpe")
 
     execute {
-        requireFacebookLite543()
+        requireFacebookLite544()
 
         AttachBaseContextFingerprint.method.addInstructions(
             0,
