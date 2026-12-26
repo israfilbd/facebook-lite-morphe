@@ -17,12 +17,13 @@ private const val EXTENSION_CLASS = "Lapp/fblite/extension/hideads543/HideSponso
 @Suppress("unused")
 val hideSponsoredPosts543Patch = bytecodePatch(
     name = "Hide sponsored posts (v543)",
-    description = "Hides sponsored posts in the news feed of Facebook Lite 543. Sponsored reels are not handled.",
+    description = "Hides sponsored posts in the news feed of Facebook Lite 543, and hides or skips sponsored reels " +
+        "and reel video ads.",
     default = true
 ) {
     compatibleWith(COMPATIBILITY_FACEBOOK_LITE_543)
 
-    // The settings screen holds the debug log switch.
+    // The settings screen holds the debug log switch and the "Hide sponsored reels" switch this patch reads.
     dependsOn(morpheSettingsPatch)
 
     extendWith("extensions/hideads543.mpe")
@@ -32,8 +33,11 @@ val hideSponsoredPosts543Patch = bytecodePatch(
 
         AttachBaseContextFingerprint.method.addInstructions(
             0,
-            // attachBaseContext has many locals, so p1 is above v15 and needs the range form.
-            "invoke-static/range { p1 .. p1 }, $EXTENSION_CLASS->loadDecoder(Landroid/content/Context;)V"
+            // attachBaseContext has many locals, so p0 and p1 are above v15 and need the range form.
+            """
+                invoke-static/range { p1 .. p1 }, $EXTENSION_CLASS->loadDecoder(Landroid/content/Context;)V
+                invoke-static/range { p0 .. p0 }, $EXTENSION_CLASS->installReels(Landroid/app/Application;)V
+            """
         )
     }
 }

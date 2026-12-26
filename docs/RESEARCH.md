@@ -445,5 +445,8 @@ Found statically from the 543 dex (2026-12-26). Not yet checked against a debug 
 - Hidden, height, id and text are confirmed by how the app reads them: `X.0hV.ASr()` returns `A2g`, and the renderer and
   hit test skip such nodes. The group field `A0x` is the least certain one.
 - The 543 rule uses the "Sponsored" label and the group id. The 536 markers (`A2Z`, `A2m`, `A0M`) were not mapped.
-- Sponsored reels and reel videos (`ReelAds`, `AdVideos`, `SponsoredReels`) are not ported.
+- Sponsored reels and reel video ads: `hideads543/SponsoredReels` and `AdVideos` (names in their comments). Feed and
+  Marketplace video cards are not handled by `AdVideos`.
 - Debug logging writes `FEED` lines (tag `ads543`): each child of the feed with its group, height, label and texts.
+- Debug logging also writes `REELS` lines (tag `reels543`): one letter per item (`S` label, `V` video ad, `s` ignored,
+  `.` organic, `?` no tree) and the texts of the reel on screen.

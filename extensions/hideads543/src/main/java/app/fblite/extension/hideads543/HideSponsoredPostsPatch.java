@@ -1,5 +1,6 @@
 package app.fblite.extension.hideads543;
 
+import android.app.Application;
 import android.content.Context;
 import android.util.Log;
 
@@ -7,6 +8,15 @@ import android.util.Log;
 @SuppressWarnings("unused")
 public final class HideSponsoredPostsPatch {
     private HideSponsoredPostsPatch() {
+    }
+
+    /** Watches the Reels list for sponsored reels and video ads. */
+    public static void installReels(Application application) {
+        try {
+            SponsoredReels.install(application);
+        } catch (Throwable t) {
+            Log.e(OriginalClass.TAG, "Could not install sponsored reels", t);
+        }
     }
 
     /**

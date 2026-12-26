@@ -63,6 +63,7 @@ public final class SponsoredPosts {
         if (component == null || disabled) return;
         try {
             if (!resolved) resolve();
+            SponsoredReels.afterDecode(component);
             if ((Short) id.get(component) == FEED_CONTAINER_ID) {
                 hide(component);
                 return;
@@ -102,6 +103,34 @@ public final class SponsoredPosts {
         }
     }
 
+    /** True when the tree under this node carries a sponsored label. */
+    static boolean hasLabel(Object node) throws Exception {
+        if (!resolved) resolve();
+        return hasLabel(node, 0, new int[] {0});
+    }
+
+    /** The number of nodes of the tree, up to 400. */
+    static int size(Object node) throws Exception {
+        if (!resolved) resolve();
+        int[] count = {0};
+        count(node, 0, count);
+        return count[0];
+    }
+
+    private static void count(Object node, int depth, int[] count) throws Exception {
+        if (node == null || depth > 40 || count[0] >= 400) return;
+        count[0]++;
+        for (Object child : children(node)) count(child, depth + 1, count);
+    }
+
+    /** The texts of the tree, for the debug log. */
+    static String describe(Object node) throws Exception {
+        if (!resolved) resolve();
+        StringBuilder out = new StringBuilder();
+        texts(node, 0, out, 600);
+        return out.toString();
+    }
+
     private static boolean hasLabel(Object node, int depth, int[] visited) throws Exception {
         if (node == null || depth > 40 || ++visited[0] > 600) return false;
         if (isLabel(textOf(node))) return true;
@@ -134,7 +163,7 @@ public final class SponsoredPosts {
      * A copy of the node's children, read from the fields so that nothing in the app changes. The list is
      * read by index, because the app changes its lists while it runs.
      */
-    private static Object[] children(Object node) throws Exception {
+    static Object[] children(Object node) throws Exception {
         if (!listClass.isInstance(node)) return new Object[0];
         Object value = pendingChildren.get(node);
         if (!(value instanceof List)) value = childList.get(node);
@@ -155,7 +184,7 @@ public final class SponsoredPosts {
             StringBuilder sb = new StringBuilder("FEED children=").append(posts.length).append(" sponsoredGroups=").append(sponsored);
             for (int i = 0; i < posts.length && i < 60; i++) {
                 StringBuilder texts = new StringBuilder();
-                texts(posts[i], 0, texts);
+                texts(posts[i], 0, texts, 100);
                 sb.append("\n    [").append(i).append("] ").append(posts[i].getClass().getName())
                         .append(" group=").append(groups[i]).append(" h=").append(height.getInt(posts[i]))
                         .append(labelled[i] ? " LABEL" : "").append(" | ").append(AdLog.cut(texts.toString(), 100));
@@ -168,17 +197,17 @@ public final class SponsoredPosts {
         }
     }
 
-    private static void texts(Object node, int depth, StringBuilder out) throws Exception {
-        if (node == null || depth > 40 || out.length() > 100) return;
+    private static void texts(Object node, int depth, StringBuilder out, int max) throws Exception {
+        if (node == null || depth > 40 || out.length() > max) return;
         String value = textOf(node);
         if (value != null) {
             String t = clean(value);
             if (!t.isEmpty()) out.append(t.replace('\n', ' ')).append(" / ");
         }
-        for (Object child : children(node)) texts(child, depth + 1, out);
+        for (Object child : children(node)) texts(child, depth + 1, out, max);
     }
 
-    private static void resolve() throws Exception {
+    private static synchronized void resolve() throws Exception {
         ClassLoader app = SponsoredPosts.class.getClassLoader();
         Class<?> component = Class.forName("X.0hV", false, app);
         id = declared(component, "A1e");
