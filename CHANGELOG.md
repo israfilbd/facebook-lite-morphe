@@ -1,3 +1,9 @@
+## [1.6.17](https://github.com/israfilbd/facebook-lite-morphe/compare/v1.6.16...v1.6.17) (2026-12-26)
+
+### 🐛 Bug Fixes
+
+* Skip sponsored reels reliably and remove the 536 hide patch ([7412ae7](https://github.com/israfilbd/facebook-lite-morphe/commit/7412ae7f5457ef38d858e6b1c38741915fd85255))
+
 ## [1.6.16](https://github.com/israfilbd/facebook-lite-morphe/compare/v1.6.15...v1.6.16) (2026-12-26)
 
 ### 🐛 Bug Fixes
