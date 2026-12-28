@@ -18,6 +18,7 @@ public final class PatchedFeatures {
             MorpheSettings.AUTO_NEXT_REEL,
             MorpheSettings.SHORT_VIDEO_CONTROLS,
             MorpheSettings.DOUBLE_TAP_SEEK,
+            MorpheSettings.PICTURE_IN_PICTURE,
             MorpheSettings.PROFILE_WHEN_NO_REELS,
             MorpheSettings.PROFILE_ALWAYS));
 

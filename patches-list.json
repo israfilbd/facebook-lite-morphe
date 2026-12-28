@@ -103,6 +103,33 @@
       "options": []
     },
     {
+      "name": "Picture in picture",
+      "description": "Keeps a playing video in a small floating window when you leave the app (Android 12 and newer). Switched in the Morphe settings screen.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.facebook.lite",
+          "name": "Facebook Lite",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#1877F2",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "544.0.0.11.106",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Hide sponsored posts",
       "description": "Hides sponsored posts in the news feed, and skips sponsored reels and reel video ads.",
       "default": true,

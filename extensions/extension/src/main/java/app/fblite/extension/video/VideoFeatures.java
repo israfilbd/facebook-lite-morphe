@@ -61,6 +61,7 @@ public final class VideoFeatures {
                     MorpheLog.log("activity", "resumed " + activity.getClass().getName());
                     if (!activity.getClass().getName().equals("com.facebook.lite.MainActivity")) return;
                     resumed = activity;
+                    PictureInPicture.onResume(activity);
                     MAIN.removeCallbacks(SCAN);
                     MAIN.postDelayed(SCAN, SCAN_INTERVAL_MS);
                 }
@@ -70,6 +71,7 @@ public final class VideoFeatures {
                     if (resumed != activity) return;
                     resumed = null;
                     MAIN.removeCallbacks(SCAN);
+                    PictureInPicture.onPause(activity);
                     DownloadButton.hideNow();
                     ShortControls.hideNow();
                     DoubleTapSeek.hideNow();
@@ -82,10 +84,12 @@ public final class VideoFeatures {
 
                 @Override
                 public void onActivityStarted(Activity activity) {
+                    PictureInPicture.onStart(activity);
                 }
 
                 @Override
                 public void onActivityStopped(Activity activity) {
+                    PictureInPicture.onStop(activity);
                 }
 
                 @Override
@@ -94,6 +98,7 @@ public final class VideoFeatures {
 
                 @Override
                 public void onActivityDestroyed(Activity activity) {
+                    PictureInPicture.forget(activity);
                     DownloadButton.forget(activity);
                     ShortControls.forget(activity);
                     DoubleTapSeek.forget(activity);
@@ -129,6 +134,7 @@ public final class VideoFeatures {
 
     private static void scan(Activity activity) throws Exception {
         nextScanDelay = SCAN_INTERVAL_MS;
+        PictureInPicture.update(activity);
         boolean download = MorpheSettings.isEnabled(activity, MorpheSettings.VIDEO_DOWNLOAD);
         boolean autoNext = MorpheSettings.isEnabled(activity, MorpheSettings.AUTO_NEXT_REEL);
         boolean skipStoryAds = MorpheSettings.isEnabled(activity, MorpheSettings.STORIES_HIDE_ADS);
@@ -142,11 +148,7 @@ public final class VideoFeatures {
             DoubleTapSeek.hide();
             return;
         }
-        if (videoViewClass == null) {
-            videoViewClass = Class.forName("com.facebook.lite.widget.video.FbVideoView", false, activity.getClassLoader());
-            playerField = videoViewClass.getDeclaredField("A0G");
-            playerField.setAccessible(true);
-        }
+        findVideoClass(activity);
         List<View> videos = new ArrayList<>();
         collect(activity.getWindow().getDecorView(), videos);
 
@@ -216,6 +218,40 @@ public final class VideoFeatures {
         StoryPhotos.Photo photo = story != null ? StoryPhotos.find(activity) : null;
         if (photo != null) DownloadButton.showPhoto(activity, photo.anchor, photo.url);
         else DownloadButton.hide();
+    }
+
+    private static void findVideoClass(Activity activity) throws Exception {
+        if (videoViewClass != null) return;
+        videoViewClass = Class.forName("com.facebook.lite.widget.video.FbVideoView", false, activity.getClassLoader());
+        playerField = videoViewClass.getDeclaredField("A0G");
+        playerField.setAccessible(true);
+    }
+
+    /** The largest video that is playing and at least half on screen, or null. */
+    static View playingVideo(Activity activity) throws Exception {
+        View best = null;
+        int bestArea = 0;
+        for (View video : videos(activity)) {
+            if (!video.isShown() || !video.getGlobalVisibleRect(VISIBLE)) continue;
+            if (VISIBLE.height() < video.getHeight() * 0.5f) continue;
+            Object player = playerField.get(video);
+            if (!(player instanceof MediaController.MediaPlayerControl)) continue;
+            if (!((MediaController.MediaPlayerControl) player).isPlaying()) continue;
+            int area = video.getWidth() * video.getHeight();
+            if (area > bestArea) {
+                bestArea = area;
+                best = video;
+            }
+        }
+        return best;
+    }
+
+    /** Every video view in the window. */
+    static List<View> videos(Activity activity) throws Exception {
+        findVideoClass(activity);
+        List<View> videos = new ArrayList<>();
+        collect(activity.getWindow().getDecorView(), videos);
+        return videos;
     }
 
     private static void collect(View view, List<View> out) {

@@ -114,6 +114,10 @@ public final class SettingsActivity extends Activity {
                 t("Double tap to seek", "Chạm đúp để tua"),
                 t("Double tap the left or right side to go back or forward 10 seconds. The middle is left to the app.",
                         "Chạm đúp bên trái hoặc phải để lùi hoặc tiến 10 giây. Phần giữa do app xử lý."));
+        addToggle(playback, MorpheSettings.PICTURE_IN_PICTURE, SettingsIcons.PICTURE_IN_PICTURE,
+                t("Picture in picture", "Hình trong hình"),
+                t("Leaving the app while a video plays keeps it playing in a small floating window. Android 12 and newer.",
+                        "Rời ứng dụng khi video đang phát thì video tiếp tục phát trong cửa sổ nhỏ nổi. Từ Android 12."));
         addToggle(playback, MorpheSettings.HIDE_OVER_COMMENTS, SettingsIcons.VISIBILITY_OFF,
                 t("Hide buttons over comments", "Ẩn nút khi mở bình luận"),
                 t("Hides the download button and seek bar while comments or a menu cover the video. Turn off if they vanish by mistake.",

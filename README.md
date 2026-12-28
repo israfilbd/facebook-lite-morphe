@@ -19,6 +19,7 @@ Morphe patches for Facebook Lite (`com.facebook.lite`, `544.0.0.11.106`).
 - [Install beside Meta's apps](patches/src/main/kotlin/app/fblite/patches/coexist/InstallBesideMetaAppsPatch.kt)
 - [Morphe settings](patches/src/main/kotlin/app/fblite/patches/settings/MorpheSettingsPatch.kt)
 - [Open profile when no reels](patches/src/main/kotlin/app/fblite/patches/video/VideoFeaturePatches.kt)
+- [Picture in picture](patches/src/main/kotlin/app/fblite/patches/video/PictureInPicturePatch.kt)
 - [Seek bar for short videos](patches/src/main/kotlin/app/fblite/patches/video/VideoFeaturePatches.kt)
 - [Skip creator's Reels page](patches/src/main/kotlin/app/fblite/patches/video/VideoFeaturePatches.kt)
 - [Use system font](patches/src/main/kotlin/app/fblite/patches/font/UseSystemFontPatch.kt)

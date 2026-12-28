@@ -215,7 +215,10 @@ final class AutoNextReel {
 
         // Only the reel on screen may move the pager: a preloaded neighbour would scroll over real reels.
         Rect visible = new Rect();
-        if (!child.getGlobalVisibleRect(visible) || visible.height() < pager.getHeight() * 0.7f) {
+        boolean onScreen = PictureInPicture.isShowing()
+                ? PictureInPicture.mostlyInside(child, pager)
+                : child.getGlobalVisibleRect(visible) && visible.height() >= pager.getHeight() * 0.7f;
+        if (!onScreen) {
             VideoFeatures.log("Auto next: the ended reel is not on screen", null);
             return;
         }
