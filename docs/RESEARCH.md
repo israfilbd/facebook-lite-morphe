@@ -427,3 +427,53 @@ Device: OnePlus PJZ110, 1440x3168, density 3.5, Facebook Lite 536.0.0.11.107. Lo
 - New log line (tag `video`) when the button moves more than 6 dp while the video itself does not: `Download button moved N px: anchor top ... pitch ... icon center ... anchor ...`.
   If the button still jumps after Like, send the log of that run.
 - Not verified on a device.
+
+## Facebook Lite 543.0.0.6.108: hide sponsored posts
+
+Found statically from the 543 dex (2026-12-26). Not yet checked against a debug log from a device.
+
+| Role | 536 | 543 |
+|---|---|---|
+| Props decoder (replaced) | `X.1E8` | `X.15H` |
+| Component interface / base class | `X.0hc` / `X.0hd` | `X.0hS` / `X.0hV` |
+| List container / its children | `X.0hg`, `ADt()` | `X.0hk` (extends `X.0hc`), `AFc()`, fields `A0S` or `A04` |
+| Id, group, height, hidden, parent | `A1c`, `A0w`, `A0j`, `A2e`, `A19` | `A1e`, `A0x`, `A0k`, `A2g`, `A1A` |
+| Text component, its text | `X.0i5`, `AHV()` | `X.0i7`, `AJg()` |
+| Decode input / target | `X.0Fn` / `X.1I5` | `X.0ES` / `X.18u` |
+| App class loader | `X.09V` | `X.08S` |
+
+- Hidden, height, id and text are confirmed by how the app reads them: `X.0hV.ASr()` returns `A2g`, and the renderer and
+  hit test skip such nodes. The group field `A0x` is the least certain one.
+- The 543 rule uses the "Sponsored" label and the group id. The 536 markers (`A2Z`, `A2m`, `A0M`) were not mapped.
+- Sponsored reels and reel video ads: `hideads543/SponsoredReels` and `AdVideos` (names in their comments). Feed and
+  Marketplace video cards are not handled by `AdVideos`.
+- Debug logging writes `FEED` lines (tag `ads543`): each child of the feed with its group, height, label and texts.
+- Debug logging also writes `REELS` lines (tag `reels543`): one letter per item (`S` label, `V` video ad, `s` ignored,
+  `.` organic, `?` no tree) and the texts of the reel on screen.
+
+### Log of 2026-12-26 10:58 (543, RMX1901)
+
+- Marking an ad unsnappable does not stop a swipe from landing on it: `X.11w.A04` looks at `A0N` only when a server
+  flag is on. The scan moves the pager on instead.
+- The old skip waited 1100ms without any change of the item count or tree, and ran once in the session.
+- Two ads can be next to each other, so the neighbour rule of 536 is not used.
+- The decode-time collapse never ran and was removed.
+- The 536 patch "Hide sponsored posts" and `extensions/hideads` were removed. `[s]` in older `REELS` lines was the
+  neighbour rule.
+
+### 544.0.0.11.106 (replaces 543 support)
+
+Every name the hide patch uses was reshuffled. Matched by code structure, members checked in the 544 dex:
+
+| 543 | 544 | what |
+|---|---|---|
+| X.15H | X.155 | props decoder (X.0hS, X.0ES, X.18u, X.0hc became X.0hb, X.0Ei, X.183, X.0hf) |
+| X.0hV, X.0hk, X.0i7.AJg | X.0hc, X.0hl, X.0i6.AJh | component base, list container, text |
+| X.08S | X.083 | the app's class loader, in the APK's dex |
+| X.11B.ASs | X.10O.ASw | pager |
+| X.10C, X.106 | X.0zQ, X.0zK | list item, its render object |
+| X.0zb, X.11w, X.0zc | X.0yp, X.119, X.0yq | snap, scroll handler, child position |
+| X.0uY | X.0tg | FbVideoView props (field A0F, unchanged) |
+
+Field and method letters did not change apart from those shown. `extensions/hideads543` became `extensions/hideads544`.
+

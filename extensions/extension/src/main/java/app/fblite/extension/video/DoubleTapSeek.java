@@ -250,6 +250,7 @@ final class DoubleTapSeek {
             int duration = player.getDuration();
             int position = player.getCurrentPosition() + (forward ? SKIP_MS : -SKIP_MS);
             int limit = duration > 0 ? Math.max(0, duration - 100) : Integer.MAX_VALUE;
+            VideoFeatures.userSeekAt = SystemClock.uptimeMillis();
             player.seekTo(Math.max(0, Math.min(position, limit)));
         } catch (Throwable t) {
             VideoFeatures.log("Double tap seek failed", t);

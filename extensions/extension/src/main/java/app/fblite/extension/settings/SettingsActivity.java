@@ -123,8 +123,8 @@ public final class SettingsActivity extends Activity {
         LinearLayout ads = card();
         addToggle(ads, MorpheSettings.REELS_HIDE_ADS, SettingsIcons.MOVIE,
                 t("Remove sponsored reels", "Xóa reel quảng cáo"),
-                t("Collapses sponsored reels as they load, so a swipe lands on the next real reel. Applies to reels loaded after the Reels tab is opened.",
-                        "Thu gọn reel quảng cáo ngay khi tải, để vuốt là tới reel thật kế tiếp. Áp dụng cho reel tải sau khi mở tab Reels."));
+                t("Moves past sponsored reels and video ads. One may show for a moment first.",
+                        "Tự vuốt qua reel và video quảng cáo. Có thể thấy quảng cáo trong giây lát."));
         addToggle(ads, MorpheSettings.STORIES_HIDE_ADS, SettingsIcons.BLOCK,
                 t("Skip sponsored stories", "Bỏ qua story quảng cáo"),
                 t("Moves past sponsored stories automatically. No download button shows on them.",

@@ -23,7 +23,7 @@ import app.fblite.extension.settings.MorpheSettings;
  * video in a native com.facebook.lite.widget.video.FbVideoView inside MainActivity, so while
  * MainActivity is in front its window is scanned twice a second for those views.
  *
- * Obfuscated member names are for Facebook Lite 536.0.0.11.107. Any reflection error turns the
+ * Obfuscated member names are for Facebook Lite 544.0.0.11.106. Any reflection error turns the
  * feature off, the app keeps working.
  */
 public final class VideoFeatures {
@@ -37,6 +37,8 @@ public final class VideoFeatures {
     private static final long REEL_SCAN_INTERVAL_MS = 250;
     private static long nextScanDelay = SCAN_INTERVAL_MS;
     static final Handler MAIN = new Handler(Looper.getMainLooper());
+    /** When the seek bar, the skip buttons or a double tap last moved the video. */
+    static long userSeekAt;
     private static Class<?> videoViewClass;
     private static Field playerField;
     private static boolean disabled;
@@ -71,6 +73,7 @@ public final class VideoFeatures {
                     DownloadButton.hideNow();
                     ShortControls.hideNow();
                     DoubleTapSeek.hideNow();
+                    AutoNextReel.stop();
                 }
 
                 @Override
@@ -152,7 +155,6 @@ public final class VideoFeatures {
         View paused = null;
         int pausedArea = 0;
         for (View video : videos) {
-            if (autoNext) AutoNextReel.observe(video);
             if (!video.isShown()) continue;
             Object player = playerField.get(video);
             if (!(player instanceof MediaController.MediaPlayerControl)) continue;
@@ -163,6 +165,9 @@ public final class VideoFeatures {
                     paused = video;
                 }
                 continue;
+            }
+            if (autoNext && video.getGlobalVisibleRect(VISIBLE) && VISIBLE.height() >= video.getHeight() * 0.6f) {
+                AutoNextReel.watch(video);
             }
             int area = video.getWidth() * video.getHeight();
             if (area > bestArea) {

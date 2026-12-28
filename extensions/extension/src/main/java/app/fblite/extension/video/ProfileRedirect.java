@@ -100,7 +100,8 @@ final class ProfileRedirect {
         }
         try {
             View root = activity.getWindow().getDecorView();
-            String key = reelsPage(root, always, playing == null ? null : FeedItems.pagerOf(playing));
+            String key = reelsPage(root, always, playing == null ? null : FeedItems.listOf(playing));
+            if (playing == null) traceChange(root);
             if (key == null) return;
             Long done = doneFor(key);
             if (done != null && now - done < DONE_MS) {
@@ -223,7 +224,7 @@ final class ProfileRedirect {
         try {
             View root = activity.getWindow().getDecorView();
             boolean visible = false;
-            View pager = FeedItems.pagerOf(video);
+            View pager = FeedItems.listOf(video);
             if (video.isShown() && video.getWidth() > 0 && video.getHeight() > 0
                     && reelsPage(root, always, pager) == null) {
                 int[] where = new int[2];
@@ -389,11 +390,26 @@ final class ProfileRedirect {
         return null;
     }
 
+    private static String lastTrace = "";
+
+    /** With no video on screen, logs the lists once each time they change, to see why a page was not recognised. */
+    private static void traceChange(View root) {
+        if (!MorpheLog.enabled()) return;
+        String now = describeLists(root);
+        if (now.equals(lastTrace)) return;
+        lastTrace = now;
+        MorpheLog.log("profile", "No video, lists:" + now);
+    }
+
     /** One line in the log: the lists on screen with their size and first texts (what page is this?). */
     private static void trace(View root, String label) {
         if (!MorpheLog.enabled()) return;
+        MorpheLog.log("profile", "trace " + label + ":" + describeLists(root));
+    }
+
+    private static String describeLists(View root) {
+        StringBuilder out = new StringBuilder();
         try {
-            StringBuilder out = new StringBuilder();
             for (View pager : FeedItems.pagersIn(root)) {
                 Object[] items = FeedItems.items(pager);
                 out.append(" [list items=").append(items.length).append(':');
@@ -408,10 +424,10 @@ final class ProfileRedirect {
                 }
                 out.append(']');
             }
-            MorpheLog.log("profile", "trace " + label + ":" + out);
         } catch (Throwable t) {
             // diagnostics only
         }
+        return out.toString();
     }
 
     private static final int STABLE_POLLS = 3;

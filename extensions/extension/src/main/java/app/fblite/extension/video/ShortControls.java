@@ -3,10 +3,12 @@ package app.fblite.extension.video;
 import android.app.Activity;
 import android.content.Context;
 import android.graphics.Canvas;
+import android.graphics.LinearGradient;
 import android.graphics.Paint;
 import android.graphics.Path;
 import android.graphics.Rect;
 import android.graphics.RectF;
+import android.graphics.Shader;
 import android.graphics.Typeface;
 import android.os.Build;
 import android.os.SystemClock;
@@ -388,11 +390,39 @@ final class ShortControls {
         View scope = null;
         View pager = FeedItems.pagerOf(video);
         if (pager != null) scope = FeedItems.childOf(pager, video);
-        if (scope == null) {
-            ViewParent parent = video.getParent();
-            scope = parent instanceof View ? (View) parent : null;
+        if (scope != null) return findReelBar(scope, video, new int[] {400});
+        // No list found: the views around the video, nearest first. fitsReelBar keeps it to this video's edge.
+        ViewParent parent = video.getParent();
+        int[] budget = {400};
+        for (int level = 0; level < 4 && parent instanceof View; level++) {
+            View found = findReelBar((View) parent, video, budget);
+            if (found != null) return found;
+            parent = parent.getParent();
         }
-        return scope == null ? null : findReelBar(scope, video, new int[] {400});
+        return null;
+    }
+
+    /** Where the app's own bar was last seen, in px below the video's bottom edge (negative is above it). */
+    private static int barOffset;
+
+    /**
+     * The height of the app's own seek bar relative to the video's bottom edge: of the reel's bar (also while it is
+     * held hidden under ours), else of the bar of the video's controls. A video without one gets the height last seen,
+     * and the video's bottom edge before any was seen.
+     */
+    private static int appBarOffset(View video, Native app) {
+        View own = reelBarOf(video);
+        if (own == null && app.seek != null && fitsReelBar(video, app.seek)) own = app.seek;
+        if (own != null) {
+            int[] at = new int[2];
+            own.getLocationInWindow(at);
+            int[] videoAt = new int[2];
+            video.getLocationInWindow(videoAt);
+            // A SeekBar draws its track in the middle of its height without the padding.
+            int track = at[1] + own.getPaddingTop() + (own.getHeight() - own.getPaddingTop() - own.getPaddingBottom()) / 2;
+            barOffset = track - (videoAt[1] + video.getHeight());
+        }
+        return barOffset;
     }
 
     /** Holds the app's reel bar hidden (hold) or gives it back. */
@@ -565,12 +595,12 @@ final class ShortControls {
         Context context = activity;
         View decor = activity.getWindow().getDecorView();
 
-        // The seek bar sits just under the video, clear of the post text and the tags, which are drawn inside the
-        // video's bottom edge. It is held above the bottom of the visible window.
+        // The seek bar is drawn where the app draws its own: over the video's bottom edge. It is held above the
+        // bottom of the visible window.
         Native app = nativeOf(activity, video);
         decor.getWindowVisibleDisplayFrame(FRAME);
         int contentBottom = FRAME.bottom > 0 ? FRAME.bottom : decor.getHeight();
-        int trackY = Math.min(vy + vh + dp(context, 15), contentBottom - dp(context, 10));
+        int trackY = Math.min(vy + vh + appBarOffset(video, app), contentBottom - dp(context, 10));
         int barHeight = dp(context, 52);
         int barTop = trackY - dp(context, 38);
         float midX = vx + vw / 2f;
@@ -745,6 +775,7 @@ final class ShortControls {
         if (player == null) return;
         try {
             int duration = player.getDuration();
+            VideoFeatures.userSeekAt = SystemClock.uptimeMillis();
             player.seekTo(Math.max(0, Math.min(milliseconds, Math.max(0, duration - 100))));
         } catch (Throwable t) {
             VideoFeatures.log("Seek failed", t);
@@ -841,6 +872,16 @@ final class ShortControls {
             label.setTypeface(Typeface.DEFAULT_BOLD);
             label.setShadowLayer(3f * density, 0f, 0f, 0xB0000000);
             setClickable(true);
+        }
+
+        /** The gradient spans the whole track, so more of it shows as the video plays; the thumb takes its color. */
+        @Override
+        protected void onSizeChanged(int width, int height, int oldWidth, int oldHeight) {
+            float pad = 12f * density;
+            Shader gradient = new LinearGradient(pad, 0f, Math.max(pad + 1f, width - pad), 0f,
+                    new int[] {0xFF1877F2, 0xFFA033FF, 0xFFFF4D6D}, null, Shader.TileMode.CLAMP);
+            fill.setShader(gradient);
+            thumb.setShader(gradient);
         }
 
         void set(int positionMs, int durationMs) {
