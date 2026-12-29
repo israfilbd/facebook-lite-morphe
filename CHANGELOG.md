@@ -1,3 +1,9 @@
+## [1.7.2](https://github.com/israfilbd/facebook-lite-morphe/compare/v1.7.1...v1.7.2) (2026-12-29)
+
+### 🔧 Improvements
+
+* Add previous, play/pause and next buttons to picture in picture ([4eb6321](https://github.com/israfilbd/facebook-lite-morphe/commit/4eb63214516a576aa752f8fbc82cf259a056e704))
+
 ## [1.7.1](https://github.com/israfilbd/facebook-lite-morphe/compare/v1.7.0...v1.7.1) (2026-12-29)
 
 ### ✨ New Features
