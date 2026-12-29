@@ -1,8 +1,15 @@
 ## [1.7.1](https://github.com/israfilbd/facebook-lite-morphe/compare/v1.7.0...v1.7.1) (2026-12-29)
 
-### 🔧 Improvements
+### ✨ New Features
 
-* Add picture in picture for videos, with auto next reel (Android 12+) ([37c7d86](https://github.com/israfilbd/facebook-lite-morphe/commit/37c7d865f6b207803354b12bc6861c9b5ca07795))
+* Supports Facebook Lite 544.0.0.11.106 only (536 removed)
+* Hides sponsored posts, sponsored reels and reel video ads
+* Video download and auto next reel
+* Gradient seek bar for short videos, double tap to seek
+* Add picture in picture for videos, with auto next reel (Android 12+)
+* Opens the creator's profile when their Reels page is empty
+* Use system font in feed, ported to 544
+* Clone install, now available on 544
 
 ## [1.7.0](https://github.com/israfilbd/facebook-lite-morphe/compare/v1.6.11...v1.7.0) (2026-12-29)
 
