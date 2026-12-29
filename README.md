@@ -10,7 +10,7 @@ Morphe patches for Facebook Lite (`com.facebook.lite`, `544.0.0.11.106`).
 ## Patches
 
 <!-- PATCHES_START -->
-12 patches
+[v1.7.0](https://github.com/israfilbd/facebook-lite-morphe/releases/tag/v1.7.0) (`main`, 12 patches)
 
 - [Clone install](patches/src/main/kotlin/app/fblite/patches/coexist/ClonePatch.kt)
 - [Disable in-app browser](patches/src/main/kotlin/app/fblite/patches/browser/DisableInAppBrowserPatch.kt)
