@@ -1,6 +1,6 @@
 # facebook-lite-morphe
 
-Morphe patches for Facebook Lite (`com.facebook.lite`, `544.0.0.11.106`).
+Morphe patches for Facebook Lite (`com.facebook.lite`, `545.0.0.8.109`).
 
 - [Add to Morphe](https://morphe.software/add-source?github=israfilbd/facebook-lite-morphe)
 - [Releases](https://github.com/israfilbd/facebook-lite-morphe/releases)
